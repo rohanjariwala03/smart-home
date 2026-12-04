@@ -11,6 +11,8 @@ import { Card, Disclosure, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { WallSetting } from '@/components/wall';
 import { Spacing } from '@/constants/theme';
+import { DEMO_FAVOURITES, isDemo, setDemo } from '@/demo';
+import { useFavourites } from '@/favourites';
 import { listGovee, useGoveeKey } from '@/govee';
 import { useHA } from '@/ha';
 import { signIn } from '@/sign-in';
@@ -18,6 +20,13 @@ import { useTheme } from '@/hooks/use-theme';
 
 export default function SettingsScreen() {
   const { creds, conn, status, error, entities, save } = useHA();
+  const demo = isDemo(creds);
+  const { favourites, save: saveFavourites } = useFavourites();
+  const exitDemo = () => {
+    // Drop the demo's pins unless the person added their own.
+    if (favourites?.every((f) => DEMO_FAVOURITES.includes(f))) saveFavourites([]);
+    setDemo(false);
+  };
   const theme = useTheme();
   const [draftUrl, setUrl] = useState<string>();
   const url = draftUrl ?? creds?.url ?? '';
@@ -37,16 +46,16 @@ export default function SettingsScreen() {
   const nextToken = token.trim() || creds?.token || '';
   const urlOk = /^https?:\/\/.+/.test(trimmedUrl);
   const valid = urlOk && nextToken.length > 0;
-  const ready = status === 'ready';
+  const ready = status === 'ready' && !demo;
 
   // Until it's set up, connecting comes first.
   const haCard = (
     <Card>
       <ThemedText type="smallBold">Home Assistant</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {ready ? `Connected · ${conn?.haVersion ?? ''} · ${Object.keys(entities).length} entities` : status === 'no-config' ? 'Not set up yet' : `${status}${error ? ` (${error})` : ''}`}
+        {demo ? 'Demo house: sample devices, nothing real is changed' : ready ? `Connected · ${conn?.haVersion ?? ''} · ${Object.keys(entities).length} entities` : status === 'no-config' ? 'Not set up yet' : `${status}${error ? ` (${error})` : ''}`}
       </ThemedText>
-      <Disclosure title="Address & sign-in" summary={creds?.url} initiallyOpen={!creds}>
+      <Disclosure title="Address & sign-in" summary={creds?.url || undefined} initiallyOpen={!creds || demo}>
         <TextInput
           style={input}
           value={url}
@@ -93,6 +102,11 @@ export default function SettingsScreen() {
           />
         </View>
         {signing && signing !== 'Signing in…' && <ThemedText type="small">{signing}</ThemedText>}
+        {!creds && (
+          <View style={styles.chips}>
+            <Chip icon="sparkles" label="Try the demo house" onPress={() => setDemo(true)} />
+          </View>
+        )}
         <ThemedText type="small" themeColor="textSecondary">
           Opens your Home Assistant&apos;s own login page. The app then keeps a long-lived token, listed in your Home
           Assistant profile under Security, where you can revoke it. Home Assistant needs internet access for this
@@ -135,7 +149,18 @@ export default function SettingsScreen() {
 
   return (
     <Screen title="Settings" readable>
-      {!creds && haCard}
+      {demo && (
+        <Card>
+          <ThemedText type="smallBold">You&apos;re in the demo house</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Everything here is made up and lives on this phone. Sign in below to use your own Home Assistant.
+          </ThemedText>
+          <View style={styles.chips}>
+            <Chip icon="xmark.circle" label="Leave the demo" onPress={exitDemo} />
+          </View>
+        </Card>
+      )}
+      {(!creds || demo) && haCard}
       <Card>
         <ThemedText type="smallBold">Devices</ThemedText>
         <DiscoveredList onSetUp={(flowId) => setSheet({ flowId })} />
@@ -151,7 +176,7 @@ export default function SettingsScreen() {
 
       <WallSetting />
 
-      {creds && haCard}
+      {creds && !demo && haCard}
     </Screen>
   );
 }

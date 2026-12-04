@@ -1,0 +1,192 @@
+import * as SecureStore from 'expo-secure-store';
+import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
+import { useEffect, useState } from 'react';
+
+import type { Creds, Device } from '@/ha';
+
+// Demo mode: a made-up house that lives in memory, for App Review, screenshots, and trying the app without a Home
+// Assistant. HAProvider swaps it in for the real connection. Its creds have an empty url, so `creds.url + picture`
+// becomes the picture's own address and REST calls can tell they're in the demo (isDemo).
+
+export const DEMO_CREDS: Creds = { url: '', token: '' };
+export const isDemo = (creds?: Creds | null) => creds?.url === '';
+export const DEMO_ONLY = 'This is the demo house. Connect your Home Assistant in Settings to save changes like this.';
+export const DEMO_LIVE = 'Live view needs your own cameras. This is the demo house.';
+
+// On or off, kept on this phone so the demo survives a relaunch.
+const KEY = 'demo';
+let on: boolean | undefined;
+const listeners = new Set<(v: boolean) => void>();
+const loaded = SecureStore.getItemAsync(KEY).then((v) => (on = v === 'on'));
+
+export function setDemo(next: boolean) {
+  on = next;
+  listeners.forEach((l) => l(next));
+  SecureStore.setItemAsync(KEY, next ? 'on' : 'off');
+}
+
+/** undefined until the saved setting is read. */
+export function useDemo() {
+  const [value, setValue] = useState(on);
+  useEffect(() => {
+    listeners.add(setValue);
+    loaded.then(setValue);
+    return () => void listeners.delete(setValue);
+  }, []);
+  return value;
+}
+
+// ponytail: camera stills are hotlinked from Unsplash (free licence); bundle our own images before relying on offline demos.
+const still = (id: string) => `https://images.unsplash.com/photo-${id}?w=1200&q=70&auto=format&fit=crop`;
+
+type Spec = [id: string, state: string, room: string | null, attributes: Record<string, unknown>];
+
+const SPECS: Spec[] = [
+  ['light.ceiling_lights', 'on', 'Living Room', { friendly_name: 'Ceiling Lights', brightness: 200, color_mode: 'brightness', supported_color_modes: ['brightness'] }],
+  ['light.tv_backlight', 'on', 'Living Room', { friendly_name: 'TV Backlight', brightness: 160, color_mode: 'hs', hs_color: [28, 85], rgb_color: [255, 150, 38], supported_color_modes: ['hs'] }],
+  ['light.floor_lamp', 'off', 'Living Room', { friendly_name: 'Floor Lamp', color_mode: null, supported_color_modes: ['brightness'] }],
+  ['light.kitchen_pendants', 'on', 'Kitchen', { friendly_name: 'Kitchen Pendants', brightness: 230, color_mode: 'brightness', supported_color_modes: ['brightness'] }],
+  ['light.bedroom_lamp', 'off', 'Bedroom', { friendly_name: 'Bedroom Lamp', color_mode: null, supported_color_modes: ['brightness'] }],
+  ['switch.coffee_maker', 'off', 'Kitchen', { friendly_name: 'Coffee Maker' }],
+  ['fan.bedroom_fan', 'off', 'Bedroom', { friendly_name: 'Bedroom Fan', percentage: 0, percentage_step: 25, supported_features: 49 }],
+  ['media_player.living_room_tv', 'playing', 'Living Room', { friendly_name: 'Living Room TV', device_class: 'tv', app_name: 'YouTube', media_title: 'Lo-fi beats to relax to', volume_level: 0.3, supported_features: 16773 }],
+  ['vacuum.robot_vacuum', 'docked', 'Kitchen', { friendly_name: 'Robot Vacuum', battery_level: 87, supported_features: 12372 }],
+  ['climate.thermostat', 'heat_cool', 'Living Room', { friendly_name: 'Thermostat', hvac_modes: ['off', 'heat', 'cool', 'heat_cool'], hvac_action: 'idle', current_temperature: 22, target_temp_low: 21, target_temp_high: 24, min_temp: 7, max_temp: 35, supported_features: 2 }],
+  ['weather.home', 'partlycloudy', null, { friendly_name: 'Home', temperature: 4, temperature_unit: '°C', humidity: 68, wind_speed: 12, wind_speed_unit: 'km/h', wind_bearing: 225 }],
+  ['camera.front_door', 'idle', 'Front Door', { friendly_name: 'Front Door', snapshot_of: 'demo_front_door', entity_picture: still('1790465221331-c1fa6f9c64fb') }],
+  ['camera.living_room', 'idle', 'Living Room', { friendly_name: 'Living Room', snapshot_of: 'demo_living_room', entity_picture: still('1671966550483-bed07f4c93b4') }],
+  ['binary_sensor.front_door_motion', 'off', 'Front Door', { friendly_name: 'Front Door Motion', device_class: 'motion' }],
+  ['scene.movie_night', '', null, { friendly_name: 'Movie Night' }],
+  ['scene.good_morning', '', null, { friendly_name: 'Good Morning' }],
+  ['scene.bedtime', '', null, { friendly_name: 'Bedtime' }],
+];
+
+/** Pinned to Home the first time the demo opens, so the dashboard looks lived-in. */
+export const DEMO_FAVOURITES = [
+  'camera.front_door',
+  'camera.living_room',
+  'scene.movie_night',
+  'scene.good_morning',
+  'light.ceiling_lights',
+  'light.tv_backlight',
+  'light.kitchen_pendants',
+  'media_player.living_room_tv',
+  'fan.bedroom_fan',
+  'switch.coffee_maker',
+];
+
+const entity = (entity_id: string, state: string, attributes: Record<string, unknown>, at: string): HassEntity => ({
+  entity_id,
+  state,
+  attributes,
+  last_changed: at,
+  last_updated: at,
+  context: { id: at, user_id: null, parent_id: null },
+});
+
+export function demoEntities(): HassEntities {
+  const now = new Date().toISOString();
+  return Object.fromEntries(SPECS.map(([id, state, , attrs]) => [id, entity(id, state, attrs, now)]));
+}
+
+export const DEMO_REGISTRY: { areas: Record<string, string>; devices: Record<string, Device> } = {
+  areas: Object.fromEntries(SPECS.flatMap(([id, , room]) => (room ? [[id, room]] : []))),
+  devices: Object.fromEntries(
+    SPECS.map(([id, , room, attrs]) => [
+      id,
+      { id: `demo-${id}`, area_id: room, name: String(attrs.friendly_name), name_by_user: null, manufacturer: 'Demo', model: null },
+    ]),
+  ),
+};
+
+/** Daily and hourly forecasts for the demo's weather.home. */
+export function demoForecast(entityId: string | undefined, kind: 'daily' | 'hourly') {
+  if (entityId !== 'weather.home') return [];
+  const at = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  return kind === 'daily'
+    ? [0, 1, 2, 3, 4].map((d) => ({ datetime: at(d * 24), condition: ['partlycloudy', 'sunny', 'cloudy', 'rainy', 'sunny'][d], temperature: [6, 8, 5, 3, 7][d], templow: [-1, 1, 0, -2, 0][d] }))
+    : [0, 1, 2, 3, 4, 5].map((h) => ({ datetime: at(h), condition: h < 3 ? 'partlycloudy' : 'cloudy', temperature: 4 + Math.round(Math.sin(h / 2) * 2) }));
+}
+
+const SCENES: Record<string, [string, string, Record<string, unknown>?][]> = {
+  'scene.movie_night': [
+    ['light.ceiling_lights', 'off'],
+    ['light.floor_lamp', 'on', { brightness: 60, color_mode: 'brightness' }],
+    ['light.tv_backlight', 'on', { brightness: 140, hs_color: [265, 80], rgb_color: [140, 60, 255] }],
+    ['media_player.living_room_tv', 'playing'],
+  ],
+  'scene.good_morning': [
+    ['light.ceiling_lights', 'on', { brightness: 255, color_mode: 'brightness' }],
+    ['light.kitchen_pendants', 'on', { brightness: 255, color_mode: 'brightness' }],
+    ['switch.coffee_maker', 'on'],
+  ],
+  'scene.bedtime': [
+    ['light.ceiling_lights', 'off'],
+    ['light.tv_backlight', 'off'],
+    ['light.floor_lamp', 'off'],
+    ['light.kitchen_pendants', 'off'],
+    ['media_player.living_room_tv', 'off'],
+    ['light.bedroom_lamp', 'on', { brightness: 50, color_mode: 'brightness' }],
+    ['fan.bedroom_fan', 'on', { percentage: 50 }],
+  ],
+};
+
+const ids = (data: Record<string, any>): string[] => {
+  const id = data.entity_id ?? data.target?.entity_id;
+  return Array.isArray(id) ? id : id ? [id] : [];
+};
+
+/**
+ * Applies a service call to the demo house the way Home Assistant would, for the services the app uses.
+ * Unknown services do nothing.
+ */
+export function demoCall(entities: HassEntities, domain: string, service: string, data: Record<string, any>): HassEntities {
+  const now = new Date().toISOString();
+  const next = { ...entities };
+  const set = (id: string, state: string | undefined, attrs: Record<string, unknown> = {}) => {
+    const e = next[id];
+    if (!e) return;
+    next[id] = entity(id, state ?? e.state, { ...e.attributes, ...attrs }, now);
+  };
+  const { entity_id: _, ...extra } = data;
+
+  if (domain === 'scene' || (domain === 'homeassistant' && ids(data)[0]?.startsWith('scene.'))) {
+    for (const id of ids(data)) {
+      for (const [target, state, attrs] of SCENES[id] ?? []) set(target, state, attrs);
+      set(id, now);
+    }
+    return next;
+  }
+
+  for (const id of ids(data)) {
+    const e = next[id];
+    if (!e) continue;
+    const isOn = !['off', 'docked', 'idle', 'standby'].includes(e.state);
+    const kind = id.split('.')[0];
+    const onState = kind === 'media_player' ? 'playing' : 'on';
+    if (service === 'turn_off' || (service === 'toggle' && isOn)) {
+      set(id, 'off', kind === 'fan' ? { percentage: 0 } : {});
+    } else if (service === 'turn_on' || service === 'toggle') {
+      const attrs: Record<string, unknown> = { ...extra };
+      if (kind === 'light' && attrs.brightness_pct != null) attrs.brightness = Math.round((Number(attrs.brightness_pct) / 100) * 255);
+      if (kind === 'light' && e.attributes.brightness == null && attrs.brightness == null) attrs.brightness = 255;
+      if (kind === 'fan' && !e.attributes.percentage && attrs.percentage == null) attrs.percentage = 50;
+      set(id, onState, attrs);
+    } else if (service === 'set_percentage') {
+      set(id, Number(data.percentage) > 0 ? 'on' : 'off', { percentage: data.percentage });
+    } else if (service === 'set_temperature') {
+      set(id, data.hvac_mode, extra);
+    } else if (service === 'set_hvac_mode') {
+      set(id, data.hvac_mode);
+    } else if (service === 'media_play_pause') {
+      set(id, e.state === 'playing' ? 'paused' : 'playing');
+    } else if (service === 'volume_set') {
+      set(id, undefined, { volume_level: data.volume_level });
+    } else if (service === 'start') {
+      set(id, 'cleaning');
+    } else if (service === 'return_to_base' || service === 'stop') {
+      set(id, 'docked');
+    }
+  }
+  return next;
+}
