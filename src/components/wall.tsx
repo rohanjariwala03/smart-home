@@ -635,13 +635,12 @@ function DimScreen() {
 }
 
 function SceneTile({ scene, size }: { scene: HassEntity; size: number }) {
-  const { conn } = useHA();
+  const { conn, call } = useHA();
   const [running, setRunning] = useState(false);
   const run = () => {
-    if (!conn) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setRunning(true);
-    runScene(conn, scene.entity_id)
+    runScene(conn, call, scene.entity_id)
       .catch((e) => Alert.alert('Scene failed', e?.message ?? String(e)))
       .finally(() => setRunning(false));
   };

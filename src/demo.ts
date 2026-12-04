@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
+import { Platform, Settings } from 'react-native';
 
 import type { Creds, Device } from '@/ha';
 
@@ -17,7 +18,10 @@ export const DEMO_LIVE = 'Live view needs your own cameras. This is the demo hou
 const KEY = 'demo';
 let on: boolean | undefined;
 const listeners = new Set<(v: boolean) => void>();
-const loaded = SecureStore.getItemAsync(KEY).then((v) => (on = v === 'on'));
+// `xcrun simctl launch <device> <bundle id> -KestrelDemo YES` opens the demo house without tapping (screenshots).
+// Launch arguments land in NSUserDefaults, which Settings reads; it isn't saved, so a normal launch is unaffected.
+const fromLaunch = Platform.OS === 'ios' && !!Settings.get('KestrelDemo');
+const loaded = SecureStore.getItemAsync(KEY).then((v) => (on = fromLaunch || v === 'on'));
 
 export function setDemo(next: boolean) {
   on = next;

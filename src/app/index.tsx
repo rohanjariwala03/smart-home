@@ -27,7 +27,7 @@ export default function Home() {
 // The thermostat, then only what you've starred: cameras, scenes and devices. Everything else is on the Devices and
 // Cameras tabs.
 function HomeScreen() {
-  const { conn, entities, devices: registry, status } = useHA();
+  const { conn, call, entities, devices: registry, status } = useHA();
   const { favourites } = useFavourites();
   const [detail, setDetail] = useState<string>();
   const [editing, setEditing] = useState(false);
@@ -74,7 +74,7 @@ function HomeScreen() {
               key={s.entity_id}
               icon={ICONS[domainOf(s)]}
               label={name(s)}
-              onPress={() => conn && runScene(conn, s.entity_id).catch((e) => Alert.alert('Scene failed', e?.message ?? String(e)))}
+              onPress={() => runScene(conn, call, s.entity_id).catch((e) => Alert.alert('Scene failed', e?.message ?? String(e)))}
             />
           ))}
         </ScrollView>
