@@ -4,7 +4,7 @@ A native iPhone and iPad app for [Home Assistant](https://www.home-assistant.io)
 
 <p>
   <img src="docs/screenshots/iphone-home.png" alt="Home tab on iPhone" height="420">
-  <img src="docs/screenshots/ipad-devices.png" alt="Devices tab on iPad" height="420">
+  <img src="docs/screenshots/ipad-wall.png" alt="Wall dashboard on iPad in landscape" height="420">
 </p>
 
 If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/rohanjariwala03) ☕
