@@ -1,0 +1,100 @@
+# App Store listing (draft)
+
+Character limits are Apple's. Don't use "Home Assistant" in the app name, subtitle or icon (it's the Open Home
+Foundation's trademark); naming it in the description to say what Kestrel works with is fine.
+
+## Name (30)
+
+Kestrel: Smart Home Control
+
+## Subtitle (30)
+
+Fast native app for your hub
+
+## Promotional text (170, can change any time)
+
+Your lights, cameras and scenes open instantly. Kestrel is a native app for the Home Assistant you already run: no web
+dashboards, no YAML, nothing in the cloud.
+
+## Description (4000)
+
+Kestrel is a fast, native iPhone, iPad and Apple Watch app for Home Assistant.
+
+It opens straight to the things you use: no web dashboard to load, no YAML to write. Sign in with your Home Assistant's
+own login page and your devices, rooms and cameras are already there.
+
+INSTANT CONTROL
+• Lights, colours, fans, switches, TVs and speakers, grouped by room
+• Pin your favourites to Home and switch everything off in one tap
+• Thermostat control with heat, cool and auto ranges
+
+CAMERAS
+• Live view, recent clips and snapshots
+• Two-way talk on supported cameras
+• A doorbell press can open the camera straight away
+
+SCENES AND SCHEDULES, NO YAML
+• Make scenes and schedules in the app
+• They're saved as normal Home Assistant scenes and automations, so they keep running when your phone is off
+
+EVERYWHERE YOU ARE
+• Home-screen widgets and Control Center controls
+• An Apple Watch app with your favourites
+• Siri: "Turn off the lamp in Kestrel"
+
+MADE FOR THE WALL
+• On iPad, a wall dashboard with glass tiles, a clock, weather and cameras that fades to a clock when nobody's around
+
+PRIVATE BY DESIGN
+• Kestrel talks directly to your Home Assistant. No account, no Kestrel cloud, no tracking.
+• Your sign-in is kept in the iOS Keychain and can be revoked from your Home Assistant profile at any time.
+
+TRY IT FIRST
+• No Home Assistant yet? Open the demo house from Settings to look around.
+
+Kestrel needs a Home Assistant server (2025.1 or newer recommended) on your network or reachable remotely. Kestrel is
+an independent app and is not affiliated with or endorsed by Home Assistant or the Open Home Foundation.
+
+## Keywords (100, comma separated, no spaces needed)
+
+smart home,home automation,lights,thermostat,camera,doorbell,widget,dashboard,hass,zigbee,matter,iot
+
+## What's New (first release)
+
+The first release of Kestrel. Thanks to everyone who tested the beta!
+
+## Category
+
+Primary: Lifestyle. Secondary: Utilities.
+
+## Age rating
+
+4+ (no objectionable content).
+
+## App Review notes
+
+Kestrel controls a Home Assistant server that the user runs themselves, so it can't sign in without one. To review the
+app without a server, open Settings and tap "Try the demo house" (or open the link smarthome://demo). The demo house
+is made up, lives on the device and shows every screen. Live camera view needs real cameras, so in the demo it shows a
+message instead.
+
+## Privacy ("nutrition label")
+
+Data not collected. Kestrel has no analytics or tracking and sends nothing to the developer. It connects only to the
+user's own Home Assistant (and, if the user adds one, the Govee cloud API with the user's own key).
+
+## Links
+
+- Support URL: https://rohanjariwala.web.app/kestrel/
+- Marketing URL: https://rohanjariwala.web.app/kestrel/
+- Privacy policy URL: needs a page (for example https://rohanjariwala.web.app/kestrel/privacy/)
+
+## Screenshots needed
+
+- iPhone 6.9" (1320 × 2868) and iPad 13" (2064 × 2752), 3 to 10 each, taken from the demo house:
+  1. Home with favourites ("Opens instantly")
+  2. Devices by room ("Every light, fan and TV")
+  3. Cameras ("See who's at the door")
+  4. Scene editor ("Scenes without YAML")
+  5. iPad wall dashboard, landscape ("Made for the wall")
+  6. Widget and Watch ("On your Home Screen and wrist")

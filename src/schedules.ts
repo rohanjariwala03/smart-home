@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { DEMO_ONLY, isDemo } from '@/demo';
 import { useHA, type Creds } from '@/ha';
 import { ADMIN_ONLY } from '@/setup';
 
@@ -26,7 +27,7 @@ export function toConfig(s: Schedule, alias: string) {
   const w = s.when;
   return {
     alias,
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [
       'at' in w ? { trigger: 'time', at: w.at }
       : 'sun' in w ? { trigger: 'sun', event: w.sun }
@@ -88,6 +89,7 @@ export const rest = (creds: Creds, method: string, id: string, body?: object) =>
 
 /** Same for HA's other editable configs (scripts, scenes). */
 export async function configRest(creds: Creds, kind: 'automation' | 'script', method: string, id: string, body?: object) {
+  if (isDemo(creds)) throw new Error(DEMO_ONLY);
   const res = await fetch(`${creds.url}/api/config/${kind}/config/${id}`, {
     method,
     headers: { Authorization: `Bearer ${creds.token}`, 'Content-Type': 'application/json' },

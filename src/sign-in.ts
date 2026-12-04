@@ -49,7 +49,7 @@ export async function signIn(url: string): Promise<string | undefined> {
     return await conn.sendMessagePromise<string>({
       type: 'auth/long_lived_access_token',
       // Unique per sign-in, so signing in again on another phone (or again later) never clashes.
-      client_name: `Smart Home app (${Device.deviceName ?? 'iPhone'}, ${new Date().toLocaleString()})`,
+      client_name: `Kestrel app (${Device.deviceName ?? 'iPhone'}, ${new Date().toLocaleString()})`,
       lifespan: 3650,
     });
   } finally {

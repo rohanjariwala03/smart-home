@@ -1,4 +1,4 @@
-# Smart Home
+# Kestrel
 
 A native iPhone and iPad app for [Home Assistant](https://www.home-assistant.io). It talks straight to your Home Assistant over your home network: no account, no cloud service, no analytics.
 

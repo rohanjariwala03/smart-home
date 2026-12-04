@@ -117,7 +117,7 @@ export function setTimer(creds: Creds, entity: string, name: string, on: boolean
   const at = `${pad(until.getHours())}:${pad(until.getMinutes())}:${pad(until.getSeconds())}`;
   return rest(creds, 'POST', timerId(entity), {
     alias: `${name}: timer ${on ? 'on' : 'off'} until ${local}T${at}`,
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [{ trigger: 'time', at }],
     conditions: [{ condition: 'template', value_template: `{{ now().strftime('%Y-%m-%d') == '${local}' }}` }],
     actions: [
@@ -133,7 +133,7 @@ export function setAway(creds: Creds, entity: string, name: string) {
   const domain = entity.split('.')[0];
   return rest(creds, 'POST', awayId(entity), {
     alias: `${name}: away mode`,
-    description: 'Created by the Smart Home app. Makes the home look lived in.',
+    description: 'Created by the Kestrel app. Makes the home look lived in.',
     triggers: [
       { trigger: 'time_pattern', minutes: '/20', id: 'tick' },
       { trigger: 'time', at: '23:30:00', id: 'end' },
@@ -212,7 +212,7 @@ export function setAlert(creds: Creds, camera: string, motion: string, name: str
   if (!smart)
     return rest(creds, 'POST', alertId(camera), {
       alias: `${name}: ${doorbell ? 'doorbell' : 'motion'} alert`,
-      description: 'Created by the Smart Home app',
+      description: 'Created by the Kestrel app',
       triggers: [{ trigger: 'state', entity_id: motion, to: 'on' }],
       conditions: [],
       actions: [notification(doorbell ? 'Someone’s at the door' : 'Motion detected', `/api/camera_proxy/${camera}`)],
@@ -222,7 +222,7 @@ export function setAlert(creds: Creds, camera: string, motion: string, name: str
   const on = (type: string) => ({ trigger: 'device', domain: 'blink_instant_events', device_id: smart.device, entity_id: smart.event, type, id: type });
   return rest(creds, 'POST', alertId(camera), {
     alias: `${name}: smart alert`,
-    description: 'Created by the Smart Home app. Needs the Blink Vision add-on.',
+    description: 'Created by the Kestrel app. Needs the Blink Vision add-on.',
     triggers: [...(doorbell ? [on('doorbell_press')] : []), on('detection')],
     variables: { alert_for: smart.alertFor },
     conditions: [
@@ -255,7 +255,7 @@ export const smartOf = (config?: Record<string, any>): SmartKind[] | undefined =
 export const setDoorbellTv = (creds: Creds, camera: string, name: string, device: string, event: string, tvs: string[]) =>
   rest(creds, 'POST', doorbellTvId(camera), {
     alias: `${name}: show on TV when the doorbell rings`,
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [{ trigger: 'device', domain: 'blink_instant_events', device_id: device, entity_id: event, type: 'doorbell_press' }],
     conditions: [],
     actions: tvs.map((tv) => ({ action: 'blink_instant_events.show_on_tv', data: { camera, media_player: tv }, continue_on_error: true })),
@@ -271,7 +271,7 @@ export const doorbellTvsOf = (config?: Record<string, any>): string[] =>
 export function setNight(creds: Creds, alarm: string, name: string, arm: string, disarm: string) {
   return rest(creds, 'POST', nightId(alarm), {
     alias: `${name}: night arming`,
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [
       { trigger: 'time', at: arm, id: 'arm' },
       { trigger: 'time', at: disarm, id: 'disarm' },
@@ -287,7 +287,7 @@ export function setNight(creds: Creds, alarm: string, name: string, arm: string,
 export const setLeaveArm = (creds: Creds, alarm: string, name: string) =>
   rest(creds, 'POST', leaveId(alarm), {
     alias: `${name}: arm when everyone leaves`,
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [{ trigger: 'state', entity_id: 'zone.home', to: '0', for: '00:05:00' }],
     conditions: [],
     actions: [{ action: 'alarm_control_panel.alarm_arm_away', target: { entity_id: alarm } }],
@@ -302,7 +302,7 @@ export const setLeaveArm = (creds: Creds, alarm: string, name: string) =>
 export const setSnapshots = (creds: Creds) =>
   rest(creds, 'POST', SNAPSHOTS_ID, {
     alias: 'Camera snapshots at 7 AM and 7 PM',
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [{ trigger: 'time', at: ['07:00:00', '19:00:00'] }],
     conditions: [],
     actions: [
@@ -327,7 +327,7 @@ export const TIMELAPSE_DIR = 'timelapse';
 export const setTimelapse = (creds: Creds) =>
   rest(creds, 'POST', TIMELAPSE_ID, {
     alias: 'Camera time-lapse: a picture every day at noon',
-    description: 'Created by the Smart Home app. Pictures are in Media › My media › timelapse.',
+    description: 'Created by the Kestrel app. Pictures are in Media › My media › timelapse.',
     triggers: [{ trigger: 'time', at: '12:00:00' }],
     conditions: [],
     actions: [
@@ -378,7 +378,7 @@ export function setWelcome(creds: Creds, w: Welcome, entities: HassEntities) {
   ].filter(Boolean);
   return rest(creds, 'POST', WELCOME_ID, {
     alias: 'Welcome home',
-    description: 'Created by the Smart Home app (Cameras › People). Needs Blink Vision.',
+    description: 'Created by the Kestrel app (Cameras › People). Needs Blink Vision.',
     triggers: doorbells.map((e) => ({ trigger: 'state', entity_id: e.entity_id })),
     variables: { welcome: w },
     conditions: [
@@ -551,7 +551,7 @@ export async function setHalloween(creds: Creds, h: Halloween, entities: HassEnt
   };
   await rest(creds, 'POST', HALLOWEEN_ID, {
     alias: 'Halloween: trick-or-treaters',
-    description: 'Created by the Smart Home app. Runs on Oct 31 from 4 to 11 PM (and on a practice day); comes back next year.',
+    description: 'Created by the Kestrel app. Runs on Oct 31 from 4 to 11 PM (and on a practice day); comes back next year.',
     triggers: [{ trigger: 'state', entity_id: motions, to: 'on' }],
     variables: { halloween: h },
     conditions: [{ condition: 'template', value_template: TONIGHT_OR_PRACTICE }],
@@ -565,7 +565,7 @@ export async function setHalloween(creds: Creds, h: Halloween, entities: HassEnt
   });
   await rest(creds, 'POST', HALLOWEEN_PHOTOS_ID, {
     alias: 'Halloween: a picture of each group',
-    description: 'Created by the Smart Home app. Pictures are in Media › My media › halloween.',
+    description: 'Created by the Kestrel app. Pictures are in Media › My media › halloween.',
     triggers: [{ trigger: 'state', entity_id: h.cameras, attribute: 'snapshot_id' }],
     conditions: [{ condition: 'template', value_template: TONIGHT }],
     actions: [
@@ -580,7 +580,7 @@ export async function setHalloween(creds: Creds, h: Halloween, entities: HassEnt
   if (h.notify)
     await rest(creds, 'POST', HALLOWEEN_RECAP_ID, {
       alias: 'Halloween: the morning-after recap',
-      description: 'Created by the Smart Home app',
+      description: 'Created by the Kestrel app',
       triggers: [{ trigger: 'time', at: '09:00:00' }],
       conditions: [{ condition: 'template', value_template: '{{ now().month == 11 and now().day == 1 }}' }],
       actions: [{ action: h.notify, data: { title: 'Halloween', message: RECAP } }],
@@ -597,7 +597,7 @@ export const halloweenOf = (config?: Record<string, any>): Halloween | undefined
 export const setArriveDisarm = (creds: Creds, alarm: string, name: string) =>
   rest(creds, 'POST', arriveId(alarm), {
     alias: `${name}: disarm when someone's home`,
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [{ trigger: 'state', entity_id: 'zone.home', from: '0' }],
     conditions: [{ condition: 'template', value_template: '{{ trigger.to_state.state | int(0) > 0 }}' }],
     actions: [{ action: 'alarm_control_panel.alarm_disarm', target: { entity_id: alarm } }],
@@ -614,7 +614,7 @@ export type MotionLight = { lights: string[]; minutes: number; darkOnly: boolean
 export function setMotionLight(creds: Creds, camera: string, motion: string, name: string, m: MotionLight) {
   return rest(creds, 'POST', motionLightId(camera), {
     alias: `${name}: motion light`,
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [{ trigger: 'state', entity_id: motion, to: 'on' }],
     conditions: m.darkOnly ? [{ condition: 'state', entity_id: 'sun.sun', state: 'below_horizon' }] : [],
     actions: [
@@ -636,7 +636,7 @@ const OFF = ['off', 'standby', 'unavailable', 'unknown'];
 export function setFollow(creds: Creds, entity: string, name: string, f: Follow) {
   return rest(creds, 'POST', followId(entity), {
     alias: `${name}: turns other devices on`,
-    description: 'Created by the Smart Home app',
+    description: 'Created by the Kestrel app',
     triggers: [
       { trigger: 'state', entity_id: entity, from: OFF, not_to: OFF, id: 'on' },
       ...(f.off
@@ -764,8 +764,8 @@ export function watchedOf(triggers: any[] = [], tag = ''): Watched {
 /** One automation for every "something needs attention" alert, plus Home Assistant restarts. `skip`: devices muted in their settings. */
 export function setHealthAlerts(creds: Creds, notify: string, w: Watched, skip: string[] = []) {
   return rest(creds, 'POST', HEALTH_ID, {
-    alias: 'Smart Home: health alerts',
-    description: 'Created by the Smart Home app. Re-save it in the app after adding devices.',
+    alias: 'Kestrel: health alerts',
+    description: 'Created by the Kestrel app. Re-save it in the app after adding devices.',
     triggers: healthTriggers(without(w, skip)),
     variables: { skip },
     conditions: [RUNNING_CHECK],
@@ -839,8 +839,8 @@ export const triggerKey = (triggers: any[] = []) =>
 /** Echo announcements through Alexa Media Player (HACS): doorbell, camera motion and health problems. */
 export function setAnnounce(creds: Creds, a: Announce, entities: HassEntities, devices: Record<string, Device>) {
   return rest(creds, 'POST', ANNOUNCE_ID, {
-    alias: 'Smart Home: Echo announcements',
-    description: 'Created by the Smart Home app (Settings › Announcements, and Announce on Echo in each device). Needs Alexa Media Player.',
+    alias: 'Kestrel: Echo announcements',
+    description: 'Created by the Kestrel app (Settings › Announcements, and Announce on Echo in each device). Needs Alexa Media Player.',
     triggers: announceTriggers(a, entities, devices),
     variables: { skip: a.skip ?? [] },
     // A time condition from `to` until `from` wraps past midnight when needed.
@@ -889,7 +889,7 @@ export function useAnnounce() {
 /** The phone's notify actions from the HA companion app (notify.mobile_app_<phone>), if it's installed. */
 /** Shown where alerts can't be turned on yet: Home Assistant has no way to reach this phone. */
 export const NO_ALERTS =
-  'Alerts need a way to reach this phone: add the Smart Home app push integration to Home Assistant (see the README on GitHub), or install the Home Assistant app on this phone and sign in.';
+  'Alerts need a way to reach this phone: add the Kestrel app push integration to Home Assistant (see the README on GitHub), or install the Home Assistant app on this phone and sign in.';
 
 export function useNotifyServices() {
   const { conn } = useHA();

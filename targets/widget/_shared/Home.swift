@@ -14,9 +14,9 @@ enum HAError: Error, CustomLocalizedStringResourceConvertible {
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
-    case .notSignedIn: "Open Smart Home and connect to Home Assistant first."
+    case .notSignedIn: "Open Kestrel and connect to Home Assistant first."
     case .http: "Couldn't reach Home Assistant."
-    case .adminOnly: "Timers need a Home Assistant admin token. Change it in Smart Home › Settings."
+    case .adminOnly: "Timers need a Home Assistant admin token. Change it in Kestrel › Settings."
     }
   }
 }
@@ -147,7 +147,7 @@ enum HA {
     let domain = String(id.split(separator: ".")[0])
     let config: [String: Any] = [
       "alias": "\(name): timer \(on ? "on" : "off") until \(stamp)",
-      "description": "Created by the Smart Home app",
+      "description": "Created by the Kestrel app",
       "triggers": [["trigger": "time", "at": at]],
       "conditions": [["condition": "template", "value_template": "{{ now().strftime('%Y-%m-%d') == '\(day)' }}"]],
       "actions": [
@@ -427,7 +427,7 @@ struct TimerIntent: AppIntent {
 // Opens the app on the camera's live view (src/app/cameras.tsx reads ?live=).
 struct ShowCameraIntent: AppIntent {
   static let title: LocalizedStringResource = "Show camera live"
-  static let description = IntentDescription("Opens Smart Home on a Blink camera's live view.")
+  static let description = IntentDescription("Opens Kestrel on a Blink camera's live view.")
 
   @Parameter(title: "Camera") var camera: CameraEntity
 
@@ -474,7 +474,7 @@ struct CamerasArmedIntent: AppIntent {
 // Held back in Home Assistant (smarthome_push.snooze, group "motion"), so it holds with the phone off.
 struct SnoozeCameraAlertsIntent: AppIntent {
   static let title: LocalizedStringResource = "Snooze camera alerts"
-  static let description = IntentDescription("Stops camera alerts from Smart Home for a while. Alexa still announces motion.")
+  static let description = IntentDescription("Stops camera alerts from Kestrel for a while. Alexa still announces motion.")
 
   @Parameter(title: "For", default: .h1) var length: TimerLength
 

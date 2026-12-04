@@ -165,6 +165,6 @@ final class NoMicrophoneException: Exception {
 
 final class MicDeniedException: Exception {
   override var reason: String {
-    "Microphone access is off. Turn it on in Settings › Smart Home."
+    "Microphone access is off. Turn it on in Settings › Kestrel."
   }
 }

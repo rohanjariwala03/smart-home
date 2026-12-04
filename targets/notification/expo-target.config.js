@@ -2,6 +2,6 @@
 module.exports = {
   type: 'notification-service',
   name: 'SmartHomeNotification',
-  displayName: 'Smart Home alerts',
+  displayName: 'Kestrel alerts',
   deploymentTarget: '18.0',
 };

@@ -19,7 +19,7 @@ export const isAppScene = (entityId: string) => entityId.startsWith(`script.${SC
 export function toScript(s: AppScene) {
   return {
     alias: s.name,
-    description: 'Scene created in the Smart Home app',
+    description: 'Scene created in the Kestrel app',
     icon: 'mdi:palette',
     mode: 'single',
     variables: { smarthome_govee: s.govee },
