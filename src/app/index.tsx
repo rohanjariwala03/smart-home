@@ -11,7 +11,7 @@ import { HalloweenCard, halloweenSeason } from '@/components/halloween';
 import { Card, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThermostatCard } from '@/components/thermostat';
-import { greeting, useWallDashboard, Wall } from '@/components/wall';
+import { useGreeting, useWallDashboard, Wall } from '@/components/wall';
 import { WeatherCard } from '@/components/weather';
 import { Spacing } from '@/constants/theme';
 import { useFavourites } from '@/favourites';
@@ -32,6 +32,7 @@ function HomeScreen() {
   const [detail, setDetail] = useState<string>();
   const [editing, setEditing] = useState(false);
   const { width, fontScale } = useWindowDimensions();
+  const hello = useGreeting();
 
   const on = allDevices(entities, registry).filter(active).length;
   const pinned = (favourites ?? []).flatMap((id) => (entities[id] ? [entities[id]] : []));
@@ -44,7 +45,7 @@ function HomeScreen() {
 
   return (
     <Screen
-      title={greeting()}
+      title={hello}
       subtitle={loading ? undefined : on ? `${on} ${on === 1 ? 'device' : 'devices'} on` : 'Everything is off'}
       action={<Chip icon="star" label="Edit" onPress={() => setEditing(true)} />}>
       {thermostat && <ThermostatCard entity={thermostat} onPress={() => setDetail(thermostat.entity_id)} />}
