@@ -6,6 +6,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { demoForecast } from '@/demo';
 import { byDomain, useHA } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
 import { isPad } from '@/orientation';
@@ -54,7 +55,7 @@ export function useForecast(conn: Connection | null, entityId: string | undefine
       .catch(() => undefined);
     return () => void sub.then((unsub) => unsub?.());
   }, [conn, entityId, kind]);
-  return forecast;
+  return conn ? forecast : (demoForecast(entityId, kind) as Forecast[]);
 }
 
 export const useWeatherEntity = () => byDomain(useHA().entities, 'weather')[0] as HassEntity | undefined;

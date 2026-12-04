@@ -12,14 +12,13 @@ import { isAppScene, runScene } from '@/scenes';
 
 // Scenes made here (HA scripts, see src/scenes.ts) plus any scene or script made in Home Assistant.
 export function SceneList() {
-  const { conn, creds, entities } = useHA();
+  const { conn, creds, entities, call } = useHA();
   const [editing, setEditing] = useState<string | true>(); // script entity, or true for a new scene
   const [running, setRunning] = useState<string>();
 
   const run = (id: string) => {
-    if (!conn) return;
     setRunning(id);
-    runScene(conn, id)
+    runScene(conn, call, id)
       .catch((e) => Alert.alert('Scene failed', e?.message ?? String(e)))
       .finally(() => setRunning(undefined));
   };

@@ -31,6 +31,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { shareVideo } from '@/components/clips';
 import { Spacing } from '@/constants/theme';
+import { DEMO_LIVE } from '@/demo';
 import type { Creds } from '@/ha';
 import { lockLandscape, lockPortrait, useRotation } from '@/orientation';
 
@@ -504,7 +505,9 @@ export function useLiveStream(base: string, headers: Record<string, string>, att
   const [stream, setStream] = useState<{ token: string; session: string; startedAt: number }>();
   const [error, setError] = useState<string>();
 
+  const demo = !/^https?:/.test(base); // the demo house's creds have no address
   useEffect(() => {
+    if (demo) return;
     let cancelled = false;
     fetch(`${base}/token`, { headers })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Couldn't start live view (HTTP ${r.status}).`))))
@@ -517,7 +520,7 @@ export function useLiveStream(base: string, headers: Record<string, string>, att
     return () => {
       cancelled = true;
     };
-  }, [base, headers, attempt]);
+  }, [base, headers, attempt, demo]);
 
   // Free the camera as soon as we stop watching, instead of at the proxy's idle timeout.
   const token = stream?.token;
@@ -540,7 +543,7 @@ export function useLiveStream(base: string, headers: Record<string, string>, att
     p.timeUpdateEventInterval = 1; // LiveView watches the playhead for stalls
     p.play();
   });
-  return { stream, setStream, player, error, setError };
+  return { stream, setStream, player, error: error ?? (demo ? DEMO_LIVE : undefined), setError };
 }
 
 export const cameraBase = (creds: Creds, slug: string) =>

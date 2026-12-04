@@ -13,6 +13,8 @@ import {
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, AppState } from 'react-native';
 
+import { DEMO_CREDS, DEMO_REGISTRY, demoCall, demoEntities, setDemo, useDemo } from '@/demo';
+
 // home-assistant-js-websocket handles the auth handshake, request ids,
 // reconnect with backoff and re-subscribing after a reconnect.
 
@@ -103,8 +105,12 @@ export function HAProvider({ children }: { children: ReactNode }) {
     EMPTY,
   );
 
+  const demo = useDemo();
+  const [demoState, setDemoState] = useState(demoEntities);
+
   const status: Status =
-    creds === undefined ? 'loading'
+    creds === undefined || demo === undefined ? 'loading'
+    : demo ? 'ready'
     : creds === null ? 'no-config'
     : error ? 'error'
     : !conn ? 'connecting'
@@ -119,7 +125,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!creds) return;
+    if (!creds || demo !== false) return;
     let cancelled = false;
     let c: Connection | undefined;
     let unsub: (() => void) | undefined;
@@ -152,7 +158,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
       unsub?.();
       c?.close();
     };
-  }, [creds, attempt]);
+  }, [creds, attempt, demo]);
 
   // HA on a sleeping or away Mac can't be reached: keep trying every 15 s, and right away when the app comes back
   // to the foreground, so the app reconnects by itself once the hub is back. A wrong token isn't retried.
@@ -169,6 +175,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
   }, [unreachable]);
 
   const save = async (next: Creds) => {
+    setDemo(false); // signing in to a real Home Assistant leaves the demo house
     await SecureStore.setItemAsync(KEY, JSON.stringify(next));
     shareWithWidget(next);
     setConn(null);
@@ -190,8 +197,21 @@ export function HAProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  return (
-    <Ctx.Provider value={{
+  const value: HA = demo
+    ? {
+        creds: DEMO_CREDS,
+        conn: null,
+        status,
+        entities: demoState,
+        ...DEMO_REGISTRY,
+        save,
+        call: async (domain, service, data) => {
+          setDemoState((all) => demoCall(all, domain, service, data as Record<string, unknown>));
+          return true;
+        },
+        reloadRegistry: () => {},
+      }
+    : {
         creds: creds ?? null,
         conn,
         status,
@@ -201,7 +221,10 @@ export function HAProvider({ children }: { children: ReactNode }) {
         save,
         call,
         reloadRegistry: () => conn && loadRegistry(conn).then(setRegistry, () => {}),
-      }}>
+      };
+
+  return (
+    <Ctx.Provider value={value}>
       {children}
     </Ctx.Provider>
   );

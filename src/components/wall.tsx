@@ -155,9 +155,19 @@ function DoorSetting() {
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-export function greeting() {
+function greeting() {
   const h = new Date().getHours();
   return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/** "Good morning" etc., kept current: a quiet home re-renders rarely, and a wall iPad stays on for days. */
+export function useGreeting() {
+  const [text, setText] = useState(greeting);
+  useEffect(() => {
+    const t = setInterval(() => setText(greeting()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return text;
 }
 
 /** Which cameras play in place (by slug); all stop when `active` goes false (page swiped away, covered, idle). */
@@ -183,6 +193,7 @@ export function Wall() {
   const [watch, setWatch] = useState<HassEntity>();
   const [page, setPage] = useState(0);
   const night = useNight();
+  const hello = useGreeting();
   const halloween = useHalloweenBoard();
   // Halloween night stays on the board (setTimeout's longest wait is about 24 days).
   const [idle, poke] = useIdle(halloween ? 2 ** 31 - 1 : night ? NIGHT_IDLE_MS : IDLE_MS);
@@ -278,7 +289,7 @@ export function Wall() {
           <ScrollView style={{ width }} contentContainerStyle={[styles.page, { width: span(cols) + PAD * 2 }]}>
             <View style={styles.between}>
               <View style={styles.flex}>
-                <Text style={styles.heading}>{greeting()}</Text>
+                <Text style={styles.heading}>{hello}</Text>
                 {status === 'ready' ? (
                   <Text style={styles.sub} numberOfLines={1}>{summary.join(' · ')}</Text>
                 ) : (
@@ -624,13 +635,12 @@ function DimScreen() {
 }
 
 function SceneTile({ scene, size }: { scene: HassEntity; size: number }) {
-  const { conn } = useHA();
+  const { conn, call } = useHA();
   const [running, setRunning] = useState(false);
   const run = () => {
-    if (!conn) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setRunning(true);
-    runScene(conn, scene.entity_id)
+    runScene(conn, call, scene.entity_id)
       .catch((e) => Alert.alert('Scene failed', e?.message ?? String(e)))
       .finally(() => setRunning(false));
   };

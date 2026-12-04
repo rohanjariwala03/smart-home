@@ -46,7 +46,7 @@ struct Provider: AppIntentTimelineProvider {
       let shown = !picked.isEmpty ? picked : !favs.isEmpty ? favs : all.filter { ["light", "switch"].contains($0.domain) }
       return Entry(date: .now, devices: Array(shown.prefix(family == .systemLarge ? 8 : 4)))
     } catch HAError.notSignedIn {
-      return Entry(date: .now, devices: [], error: "Open Smart Home and connect to Home Assistant")
+      return Entry(date: .now, devices: [], error: "Open Kestrel and connect to Home Assistant")
     } catch {
       return Entry(date: .now, devices: [], error: "Can't reach Home Assistant")
     }
@@ -243,7 +243,7 @@ struct ThermostatProvider: TimelineProvider {
       guard let t = try await HA.thermostat() else { return ThermostatEntry(date: .now, thermostat: nil, error: "No thermostat in Home Assistant") }
       return ThermostatEntry(date: .now, thermostat: t)
     } catch HAError.notSignedIn {
-      return ThermostatEntry(date: .now, thermostat: nil, error: "Open Smart Home and connect to Home Assistant")
+      return ThermostatEntry(date: .now, thermostat: nil, error: "Open Kestrel and connect to Home Assistant")
     } catch {
       return ThermostatEntry(date: .now, thermostat: nil, error: "Can't reach Home Assistant")
     }

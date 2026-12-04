@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { callService, type Connection } from 'home-assistant-js-websocket';
+import type { Connection } from 'home-assistant-js-websocket';
 
 import type { Creds } from '@/ha';
 import { goveeKey, goveeRun, type GoveeStep } from '@/govee';
@@ -19,7 +19,7 @@ export const isAppScene = (entityId: string) => entityId.startsWith(`script.${SC
 export function toScript(s: AppScene) {
   return {
     alias: s.name,
-    description: 'Scene created in the Smart Home app',
+    description: 'Scene created in the Kestrel app',
     icon: 'mdi:palette',
     mode: 'single',
     variables: { smarthome_govee: s.govee },
@@ -54,11 +54,14 @@ export const newSceneId = () => `${SCENE_PREFIX}${Date.now().toString(36)}`;
 export const readScene = (conn: Connection, entityId: string) =>
   conn.sendMessagePromise<{ config: unknown }>({ type: 'script/config', entity_id: entityId }).then((r) => fromScript(r.config));
 
+// The service goes through useHA's `call`, which also drives the demo house and reports a refused call itself.
+type Call = (domain: string, service: string, data: object) => Promise<boolean>;
+
 /** Run any scene or script. For the app's own scenes, then apply their Govee part (after HA has switched the light on). */
 /** Runs a scene, with a success tap when it's done (an error buzz, then the error, if it fails). */
-export async function runScene(conn: Connection, entityId: string) {
+export async function runScene(conn: Connection | null, call: Call, entityId: string) {
   try {
-    await applyScene(conn, entityId);
+    if (!(await applyScene(conn, call, entityId))) return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   } catch (e) {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -66,12 +69,13 @@ export async function runScene(conn: Connection, entityId: string) {
   }
 }
 
-async function applyScene(conn: Connection, entityId: string) {
+async function applyScene(conn: Connection | null, call: Call, entityId: string) {
   const domain = entityId.split('.')[0];
-  await callService(conn, domain, 'turn_on', { entity_id: entityId });
-  if (!isAppScene(entityId)) return;
+  if (!(await call(domain, 'turn_on', { entity_id: entityId }))) return false;
+  if (!conn || !isAppScene(entityId)) return true;
   const [scene, key] = await Promise.all([readScene(conn, entityId), goveeKey()]);
-  if (!key || !scene.govee.length) return;
+  if (!key || !scene.govee.length) return true;
   await new Promise((r) => setTimeout(r, 1500)); // Govee ignores scenes sent while the light is still off
   for (const g of scene.govee) await goveeRun(key, g);
+  return true;
 }

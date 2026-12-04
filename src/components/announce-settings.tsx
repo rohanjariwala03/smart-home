@@ -78,7 +78,7 @@ export function AnnounceSettings() {
 
   const test = () =>
     a.echoes.length &&
-    call('notify', 'alexa_media', { message: 'This is Smart Home. Announcements are working.', target: a.echoes, data: { type: 'announce' } });
+    call('notify', 'alexa_media', { message: 'This is Kestrel. Announcements are working.', target: a.echoes, data: { type: 'announce' } });
 
   return (
     <Card>

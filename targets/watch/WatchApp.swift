@@ -132,7 +132,7 @@ struct ContentView: View {
     NavigationStack {
       List {
         if home.creds == nil {
-          Text("Open Smart Home on your iPhone to connect the watch.").font(.footnote)
+          Text("Open Kestrel on your iPhone to connect the watch.").font(.footnote)
         }
         if let error = home.error {
           Label(error, systemImage: "house.slash").font(.footnote).foregroundStyle(.secondary)
