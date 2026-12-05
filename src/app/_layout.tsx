@@ -1,10 +1,8 @@
 import { DarkTheme, DefaultTheme, router, ThemeProvider } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { HalloweenSounds } from '@/components/halloween';
 import { DEMO_FAVOURITES, isDemo } from '@/demo';
@@ -13,7 +11,6 @@ import { HAProvider, useHA } from '@/ha';
 import { isPad } from '@/orientation';
 import { Push } from '@/push';
 
-SplashScreen.preventAutoHideAsync();
 // Always dark for now, whatever the iPhone or iPad is set to (native sheets and pickers too).
 Appearance.setColorScheme('dark');
 // The phone starts portrait; an iPad turns freely (it may hang on a wall sideways).
@@ -23,7 +20,6 @@ export default function TabLayout() {
   const colorScheme = useColorScheme();
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
       <HAProvider>
         <AppTabs />
         <Push />
