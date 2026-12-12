@@ -48,6 +48,7 @@ export function ScheduleCard({ entity }: { entity: HassEntity }) {
   const [error, setError] = useState<string>();
   const [adding, setAdding] = useState(false);
   const domain = entity.entity_id.split('.')[0];
+  const coded = domain === 'lock' && !!entity.attributes.code_format;
   const autoOff = schedules.find((s) => 'onFor' in s.when);
   const timed = schedules.filter((s) => s !== autoOff);
 
@@ -99,7 +100,12 @@ export function ScheduleCard({ entity }: { entity: HassEntity }) {
         );
       })}
 
-      {adding ? (
+      {coded ? (
+        // An automation would need the code saved in it, in plain text in Home Assistant: not done.
+        <ThemedText type="small" themeColor="textSecondary">
+          This lock needs a code, so schedules and auto-lock can&apos;t lock or unlock it.
+        </ThemedText>
+      ) : adding ? (
         <NewSchedule
           actions={actionsFor(domain)}
           onCancel={() => setAdding(false)}
@@ -112,7 +118,7 @@ export function ScheduleCard({ entity }: { entity: HassEntity }) {
         <Button title="Add schedule" disabled={!creds} onPress={() => setAdding(true)} />
       )}
 
-      {domain !== 'vacuum' && domain !== 'alarm_control_panel' && (domain !== 'cover' || guarded(entity)) && (
+      {!coded && domain !== 'vacuum' && domain !== 'alarm_control_panel' && (domain !== 'cover' || guarded(entity)) && (
         <>
           <ThemedText type="smallBold">{AUTO[domain]?.title ?? 'Auto-off'}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">

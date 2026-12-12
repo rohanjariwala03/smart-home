@@ -213,7 +213,8 @@ export function ActivityCard({ entity }: { entity: HassEntity }) {
   const theme = useTheme();
   const [points, setPoints] = useState<Point[]>();
   const id = entity.entity_id;
-  const onState = id.startsWith('vacuum.') ? 'cleaning' : 'on';
+  // The state that counts as "on" for the bars: a garage door open, a lock unlocked.
+  const onState = id.startsWith('vacuum.') ? 'cleaning' : id.startsWith('cover.') ? 'open' : id.startsWith('lock.') ? 'unlocked' : 'on';
   const now = useNow(60e3);
 
   useEffect(() => {
