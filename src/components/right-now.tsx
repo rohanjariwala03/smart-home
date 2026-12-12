@@ -16,14 +16,18 @@ export const partOf = (hour: number): Part =>
   hour < 5 ? 'night' : hour < 11 ? 'morning' : hour < 17 ? 'day' : hour < 22 ? 'evening' : 'night';
 
 // Scenes whose names fit the time of day ("Good Morning" before 11, "Movie Night" in the evening, "Bedtime" at night).
+// Whole words, so "Bedroom Bright" isn't a bedtime scene and "Network" isn't a work one.
 const WORDS: Record<Part, RegExp> = {
-  morning: /morning|wake|sunrise|breakfast|rise/i,
-  day: /\bday\b|daytime|work|focus|lunch/i,
-  evening: /evening|movie|dinner|relax|cos[yi]|sunset|tv|film/i,
-  night: /night|bed|sleep|good ?night/i,
+  morning: /\b(morning|wake|wake ?up|sunrise|breakfast|rise)\b/i,
+  day: /\b(day|daytime|work|focus|lunch)\b/i,
+  evening: /\b(evening|movie|dinner|relax|cos[yi]|sunset|tv|film)\b/i,
+  night: /\b(night|bed|bedtime|sleep|goodnight)\b/i,
 };
 
 const DOORS = ['garage', 'gate', 'door'];
+// Only covers that say they're blinds: one with no class could be a garage door, and a window or awning isn't a
+// blind to open every morning.
+const BLINDS = ['blind', 'shade', 'shutter', 'curtain'];
 
 export type Suggestion = { key: string; icon: SFSymbol; label: string; run: () => Promise<unknown> | void };
 
@@ -44,12 +48,14 @@ export function useRightNow(skip: string[] = []): Suggestion[] {
   const ok = (list: HassEntity[]) => list.filter((e) => !unavailable(e));
   const covers = ok(byDomain(entities, 'cover'));
   const doors = covers.filter((e) => DOORS.includes(e.attributes.device_class ?? '') && ['open', 'opening'].includes(e.state));
-  const blinds = covers.filter((e) => !DOORS.includes(e.attributes.device_class ?? ''));
+  const blinds = covers.filter((e) => BLINDS.includes(e.attributes.device_class ?? ''));
   const openBlinds = blinds.filter((e) => e.state === 'open');
   const closedBlinds = blinds.filter((e) => e.state === 'closed');
-  const unlocked = ok(byDomain(entities, 'lock')).filter((e) => e.state === 'unlocked');
-  const lightsOn = ok(byDomain(entities, 'light')).filter((e) => e.state === 'on');
-  // Alarms that arm without a code (a code needs the alarm's own sheet). Night mode if it has one, else home.
+  // Locks that lock without a code (a keypad lock with a code needs its own sheet).
+  const unlocked = ok(byDomain(entities, 'lock')).filter((e) => e.state === 'unlocked' && !e.attributes.code_format);
+  // Not light groups (a Hue room), whose bulbs are counted already.
+  const lightsOn = ok(byDomain(entities, 'light')).filter((e) => e.state === 'on' && !Array.isArray(e.attributes.entity_id));
+  // Alarms that arm without a code (a code needs the alarm's own sheet), in a mode they have: night, else home, else away.
   const alarms = ok(byDomain(entities, 'alarm_control_panel')).filter(
     (e) => e.state === 'disarmed' && (!e.attributes.code_format || e.attributes.code_arm_required === false),
   );
@@ -63,7 +69,7 @@ export function useRightNow(skip: string[] = []): Suggestion[] {
   const late = part === 'evening' || part === 'night';
 
   return [
-    ...doors.map((e) => ({ key: e.entity_id, icon: 'door.garage.closed' as SFSymbol, label: `Close ${name(e)}`, run: send('cover', 'close_cover', [e.entity_id]) })),
+    ...doors.map((e) => ({ key: e.entity_id, icon: (e.attributes.device_class === 'garage' ? 'door.garage.closed' : 'door.left.hand.closed') as SFSymbol, label: `Close ${name(e)}`, run: send('cover', 'close_cover', [e.entity_id]) })),
     ...(late ? unlocked.map((e) => ({ key: e.entity_id, icon: 'lock.fill' as SFSymbol, label: `Lock ${name(e)}`, run: send('lock', 'lock', [e.entity_id]) })) : []),
     ...scenes.map((e) => ({
       key: e.entity_id,
@@ -78,9 +84,11 @@ export function useRightNow(skip: string[] = []): Suggestion[] {
       ? [{ key: 'blinds-open', icon: 'blinds.horizontal.open' as SFSymbol, label: several(closedBlinds, 'Open', `Open ${closedBlinds.length} blinds`), run: send('cover', 'open_cover', closedBlinds.map((e) => e.entity_id)) }]
       : []),
     ...(part === 'night'
-      ? alarms.map((e) => {
-          const night = ((e.attributes.supported_features ?? 0) & 4) > 0; // AlarmControlPanelEntityFeature.ARM_NIGHT
-          return { key: e.entity_id, icon: 'lock.shield.fill' as SFSymbol, label: `Arm ${name(e)}${night ? ' (night)' : ''}`, run: send('alarm_control_panel', night ? 'alarm_arm_night' : 'alarm_arm_home', [e.entity_id]) };
+      ? alarms.flatMap((e) => {
+          const f = e.attributes.supported_features ?? 0; // AlarmControlPanelEntityFeature: HOME 1, AWAY 2, NIGHT 4
+          const mode = f & 4 ? 'night' : f & 1 ? 'home' : f & 2 ? 'away' : null;
+          if (!mode) return [];
+          return [{ key: e.entity_id, icon: 'lock.shield.fill' as SFSymbol, label: `Arm ${name(e)}${mode === 'night' ? ' (night)' : ''}`, run: send('alarm_control_panel', `alarm_arm_${mode}`, [e.entity_id]) }];
         })
       : []),
     ...(part === 'night' && lightsOn.length
