@@ -49,6 +49,10 @@ export function useRightNow(skip: string[] = []): Suggestion[] {
   const closedBlinds = blinds.filter((e) => e.state === 'closed');
   const unlocked = ok(byDomain(entities, 'lock')).filter((e) => e.state === 'unlocked');
   const lightsOn = ok(byDomain(entities, 'light')).filter((e) => e.state === 'on');
+  // Alarms that arm without a code (a code needs the alarm's own sheet). Night mode if it has one, else home.
+  const alarms = ok(byDomain(entities, 'alarm_control_panel')).filter(
+    (e) => e.state === 'disarmed' && (!e.attributes.code_format || e.attributes.code_arm_required === false),
+  );
   const scenes = scenesOf(entities).filter((e) => !skip.includes(e.entity_id) && WORDS[part].test(name(e))).slice(0, 2);
 
   const send = (domain: string, service: string, ids: string[]) => () =>
@@ -72,6 +76,12 @@ export function useRightNow(skip: string[] = []): Suggestion[] {
       : []),
     ...(part === 'morning' && closedBlinds.length
       ? [{ key: 'blinds-open', icon: 'blinds.horizontal.open' as SFSymbol, label: several(closedBlinds, 'Open', `Open ${closedBlinds.length} blinds`), run: send('cover', 'open_cover', closedBlinds.map((e) => e.entity_id)) }]
+      : []),
+    ...(part === 'night'
+      ? alarms.map((e) => {
+          const night = ((e.attributes.supported_features ?? 0) & 4) > 0; // AlarmControlPanelEntityFeature.ARM_NIGHT
+          return { key: e.entity_id, icon: 'lock.shield.fill' as SFSymbol, label: `Arm ${name(e)}${night ? ' (night)' : ''}`, run: send('alarm_control_panel', night ? 'alarm_arm_night' : 'alarm_arm_home', [e.entity_id]) };
+        })
       : []),
     ...(part === 'night' && lightsOn.length
       ? [{ key: 'lights-off', icon: 'lightbulb.slash' as SFSymbol, label: lightsOn.length === 1 ? `Turn off ${name(lightsOn[0])}` : `Turn off ${lightsOn.length} lights`, run: send('light', 'turn_off', lightsOn.map((e) => e.entity_id)) }]
