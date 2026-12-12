@@ -242,8 +242,15 @@ export const scenesOf = (entities: HassEntities) => byDomain(entities, 'scene', 
  * Every camera people would recognise: Local Camera Vision's snapshot cameras and any other Home Assistant camera
  * (Frigate, UniFi, Reolink…), but not Local Camera Vision's live-view twins.
  */
-export const camerasOf = (entities: HassEntities) =>
-  byDomain(entities, 'camera').filter((e) => !e.attributes.proxy_slug && !e.entity_id.endsWith('_live_view'));
+/**
+ * Cameras to show: not Local Camera Vision's live-view and proxy helpers. With `registry`, a camera from Home
+ * Assistant's own Blink integration is left out when Local Camera Vision has the Blink cameras too (it'd show twice).
+ */
+export const camerasOf = (entities: HassEntities, registry?: Record<string, Device>) => {
+  const all = byDomain(entities, 'camera').filter((e) => !e.attributes.proxy_slug && !e.entity_id.endsWith('_live_view'));
+  if (!registry || !all.some((e) => e.attributes.snapshot_of)) return all;
+  return all.filter((e) => e.attributes.snapshot_of || registry[e.entity_id]?.manufacturer !== 'Blink');
+};
 
 export const name = (e: HassEntity) => e.attributes.friendly_name ?? e.entity_id;
 
