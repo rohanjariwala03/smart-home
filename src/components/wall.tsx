@@ -111,6 +111,13 @@ export function WallSetting() {
         For an iPad on the wall: Home shows glass tiles, a clock, the weather and cameras, keeps the screen on and fades
         to a clock when nobody touches it. Off, Home is the same list as on your iPhone.
       </ThemedText>
+      {on && (
+        <ThemedText type="small" themeColor="textSecondary">
+          To keep visitors in the app, turn on Guided Access (Settings › Accessibility › Guided Access), open Kestrel
+          and triple-click the top button. It locks the iPad to Kestrel until you triple-click again and enter the
+          passcode.
+        </ThemedText>
+      )}
       {on && <DoorSetting />}
     </Card>
   );
