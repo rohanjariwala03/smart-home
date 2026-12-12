@@ -93,6 +93,20 @@ const entity = (entity_id: string, state: string, attributes: Record<string, unk
   context: { id: at, user_id: null, parent_id: null },
 });
 
+/** A made-up last few hours for the Status tab's activity card (logbook entries, newest last). */
+export function demoActivity() {
+  const ago = (minutes: number) => Date.now() / 1000 - minutes * 60;
+  return [
+    { when: ago(410), entity_id: 'cover.garage_door', state: 'open' },
+    { when: ago(402), entity_id: 'cover.garage_door', state: 'closed' },
+    { when: ago(395), entity_id: 'lock.front_door', state: 'unlocked' },
+    { when: ago(390), entity_id: 'lock.front_door', state: 'locked' },
+    { when: ago(150), entity_id: 'lock.front_door', state: 'unlocked' },
+    { when: ago(148), entity_id: 'lock.front_door', state: 'locked' },
+    { when: ago(30), entity_id: 'cover.garage_door', state: 'closed', context_domain: 'automation', context_name: 'Bedtime' },
+  ];
+}
+
 export function demoEntities(): HassEntities {
   const now = new Date().toISOString();
   return Object.fromEntries(SPECS.map(([id, state, , attrs]) => [id, entity(id, state, attrs, now)]));
