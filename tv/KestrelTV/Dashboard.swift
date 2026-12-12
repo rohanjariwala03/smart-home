@@ -1,3 +1,4 @@
+import AVKit
 import SwiftUI
 
 struct Dashboard: View {
@@ -68,7 +69,7 @@ struct Dashboard: View {
     }
     .task { await home.run() }
     .fullScreenCover(item: $fullScreen) { cam in
-      Snapshot(camera: cam, every: 1).ignoresSafeArea()
+      Live(camera: cam).ignoresSafeArea()
     }
   }
 }
@@ -122,6 +123,31 @@ private struct Header: View {
     case 17..<22: "Good evening"
     default: "Good night"
     }
+  }
+}
+
+/// Live video when the camera streams (HLS through Home Assistant), else its picture every second.
+private struct Live: View {
+  @Environment(Home.self) private var home
+  let camera: Entity
+  @State private var player: AVPlayer?
+  @State private var tried = false
+
+  var body: some View {
+    Group {
+      if let player {
+        VideoPlayer(player: player).onAppear { player.play() }
+      } else if tried {
+        Snapshot(camera: camera, every: 1)
+      } else {
+        ZStack { Color.black; ProgressView() }
+      }
+    }
+    .task {
+      if let u = await home.stream(camera) { player = AVPlayer(url: u) }
+      tried = true
+    }
+    .onDisappear { player?.pause() }
   }
 }
 

@@ -182,3 +182,35 @@ enum Keychain {
     SecItemAdd(q as CFDictionary, nil)
   }
 }
+
+extension Home {
+  /// The camera's HLS stream address from Home Assistant (`camera/stream` over the websocket), or nil if it has none.
+  func stream(_ camera: Entity) async -> URL? {
+    guard var parts = URLComponents(string: url + "/api/websocket") else { return nil }
+    parts.scheme = parts.scheme == "https" ? "wss" : "ws"
+    guard let ws = parts.url else { return nil }
+    let task = URLSession.shared.webSocketTask(with: ws)
+    task.resume()
+    defer { task.cancel(with: .normalClosure, reason: nil) }
+    func receive() async throws -> [String: Any] {
+      guard case let .string(text) = try await task.receive(),
+            let json = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { return [:] }
+      return json
+    }
+    func send(_ message: [String: Any]) async throws {
+      let data = try JSONSerialization.data(withJSONObject: message)
+      try await task.send(.string(String(decoding: data, as: UTF8.self)))
+    }
+    do {
+      _ = try await receive() // auth_required
+      try await send(["type": "auth", "access_token": token])
+      guard try await receive()["type"] as? String == "auth_ok" else { return nil }
+      try await send(["id": 1, "type": "camera/stream", "entity_id": camera.entity_id, "format": "hls"])
+      let reply = try await receive()
+      guard let path = (reply["result"] as? [String: Any])?["url"] as? String else { return nil }
+      return URL(string: path.hasPrefix("http") ? path : url + path)
+    } catch {
+      return nil
+    }
+  }
+}
