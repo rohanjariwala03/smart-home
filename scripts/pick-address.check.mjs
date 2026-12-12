@@ -58,4 +58,18 @@ const fatal = (e) => e === AUTH;
   const n = net({ home: { ms: 5 } });
   assert.equal((await pickAddress(n.open, 'home', undefined, fatal))[1], 'home');
 }
+// Wrong token at home: the away connection that answers later is closed, not left running.
+{
+  const n = net({ home: { ms: 5, fail: AUTH }, away: { ms: 30 } });
+  await assert.rejects(pickAddress(n.open, 'home', 'away', fatal, 10));
+  await wait(100);
+  assert.equal(n.made.find((x) => x.url === 'away')?.closed, true);
+}
+// Away down and home hanging (away from home, remote down): fails after 4 × grace, not the OS timeout.
+{
+  const n = net({ home: { ms: 2000 }, away: { ms: 5, fail: 1 } });
+  const t = Date.now();
+  await assert.rejects(pickAddress(n.open, 'home', 'away', fatal, 50));
+  assert.ok(Date.now() - t < 500);
+}
 console.log('pick-address: ok');

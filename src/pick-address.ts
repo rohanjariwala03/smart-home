@@ -15,13 +15,24 @@ export function pickAddress<C extends { close: () => void }>(
   const atHome = tag(home, 0);
   return new Promise((resolve, reject) => {
     let chosen: C | undefined;
+    let failed = false;
+    // Whatever connects after the pick is made (or given up) is closed.
     const take = ([c, url]: readonly [C, string]) => {
-      if (chosen) return c !== chosen && c.close();
+      if (chosen || failed) return c !== chosen && c.close();
       chosen = c;
       resolve([c, url]);
     };
+    const fail = (err: unknown) => {
+      if (chosen || failed) return;
+      failed = true;
+      reject(err);
+    };
     const remote = tag(away, 5);
-    atHome.then(take, (err) => (fatal(err) ? reject(err) : remote.then(take, reject)));
-    remote.then((r) => setTimeout(() => take(r), grace), () => {});
+    atHome.then(take, (err) => (fatal(err) ? fail(err) : remote.then(take, fail)));
+    // Away answered: home gets `grace` to beat it. Away failed: home gets a little longer, not the OS's TCP timeout.
+    remote.then(
+      (r) => setTimeout(() => take(r), grace),
+      (err) => setTimeout(() => fail(err), grace * 4),
+    );
   });
 }

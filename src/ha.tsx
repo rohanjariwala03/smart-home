@@ -10,7 +10,7 @@ import {
   type HassEntities,
   type HassEntity,
 } from 'home-assistant-js-websocket';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, AppState } from 'react-native';
 
 import { pickAddress } from '@/pick-address';
@@ -150,10 +150,11 @@ export function HAProvider({ children }: { children: ReactNode }) {
         if (cancelled) return connection.close();
         c = connection;
         setActive(url);
-        shareWithWidget({ url, token: creds.token }); // the widget uses whichever address works now
+        shareWithWidget({ ...creds, url }); // the widget tries whichever address worked last first
         if (remote) {
           // Left home (or came back): the address in use stops answering, so pick again instead of retrying it.
           connection.addEventListener('disconnected', () => {
+            clearTimeout(reconnect);
             reconnect = setTimeout(() => setAttempt((n) => n + 1), 5000);
           });
           connection.addEventListener('ready', () => clearTimeout(reconnect));
@@ -193,6 +194,8 @@ export function HAProvider({ children }: { children: ReactNode }) {
       foreground?.remove();
       unsub?.();
       c?.close();
+      // Picking again (or signing out): nothing is sent on the closed connection, and the app shows Connecting.
+      if (c) setConn(null);
     };
   }, [creds, attempt, demo]);
 
@@ -234,6 +237,9 @@ export function HAProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  // One object per address change: effects all over the app depend on `creds`.
+  const inUse = useMemo(() => (creds ? { ...creds, url: active ?? creds.url } : null), [creds, active]);
+
   const value: HA = demo
     ? {
         creds: DEMO_CREDS,
@@ -251,7 +257,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
         reloadRegistry: () => {},
       }
     : {
-        creds: creds ? { ...creds, url: active ?? creds.url } : null,
+        creds: inUse,
         saved: creds ?? null,
         away: !!active && active !== creds?.url,
         conn,
