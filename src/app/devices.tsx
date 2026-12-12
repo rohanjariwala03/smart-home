@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { degrees, roomReadings } from '@/climate';
 import { AddDeviceSheet } from '@/components/add-device';
 import { Chip } from '@/components/chip';
-import { active, allDevices, allOff, GAP, Placeholders, Tile, tileWidth } from '@/components/device-tile';
+import { active, allDevices, allOff, GAP, isBarrier, Placeholders, Tile, tileWidth } from '@/components/device-tile';
 import { DeviceSheet } from '@/components/device-sheet';
 import { SceneList } from '@/components/scene-list';
 import { Card, Screen } from '@/components/screen';
@@ -46,7 +46,8 @@ export default function DevicesScreen() {
     <Screen
       scrollRef={scroll}
       title="Devices"
-      subtitle={devices.length ? `${on.length} of ${devices.length} on` : undefined}
+      // Locks and garage doors are open or shut, not on: they're left out of the count.
+      subtitle={devices.length ? `${on.length} of ${devices.filter((d) => !isBarrier(d)).length} on` : undefined}
       action={
         on.length > 0 && (
           <Chip
