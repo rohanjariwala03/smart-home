@@ -137,7 +137,7 @@ function Activity() {
   const ids = watching.map((e) => e.entity_id);
   // Fetch again whenever one of them changes.
   const key = watching.map((e) => e.last_changed).join();
-  const [fetched, setLog] = useState<LogEntry[]>();
+  const [fetched, setLog] = useState<LogEntry[] | null>(); // null: Home Assistant refused (not an admin)
   const [demoLog] = useState<LogEntry[]>(demoActivity);
   const log = demo ? demoLog : fetched;
   useEffect(() => {
@@ -148,11 +148,11 @@ function Activity() {
         start_time: new Date(Date.now() - 86_400_000).toISOString(),
         entity_ids: ids,
       })
-      .then(setLog, () => setLog([]));
+      .then(setLog, () => setLog(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conn, demo, key]);
 
-  if (!ids.length && !demo) return null;
+  if ((!ids.length && !demo) || log === null) return null;
   // person.attributes.user_id → who did it ("Unlocked by Sam").
   const people = Object.fromEntries(
     byDomain(entities, 'person').map((p) => [p.attributes.user_id, name(p)] as const).filter(([id]) => id),
