@@ -785,6 +785,30 @@ export function setHealthAlerts(creds: Creds, notify: string, w: Watched, skip: 
   });
 }
 
+const OPEN: Record<string, string> = { cover: 'open', lock: 'unlocked', binary_sensor: 'on' };
+export const leftOpenId = (entity: string) => `kestrel_left_open_${entity.replace('.', '_')}`;
+/** "Tell me when <entity> has been open (unlocked) for `minutes`": a time-sensitive push that opens its sheet. */
+export function setLeftOpenAlert(creds: Creds, notify: string, entity: string, name: string, minutes: number) {
+  const domain = entity.split('.')[0];
+  const state = domain === 'lock' ? 'unlocked' : 'open';
+  return rest(creds, 'POST', leftOpenId(entity), {
+    alias: `${name}: tell me when it's left ${state}`,
+    description: 'Created by the Kestrel app',
+    triggers: [{ trigger: 'state', entity_id: entity, to: OPEN[domain] ?? 'open', for: { minutes } }],
+    actions: [
+      {
+        action: notify,
+        data: {
+          title: name,
+          message: `Still ${state} after ${minutes} minutes.`,
+          data: { group: 'left-open', url: `smarthome://devices?device=${entity}`, push: { 'interruption-level': 'time-sensitive' } },
+        },
+      },
+    ],
+    mode: 'single',
+  });
+}
+
 export type AnnounceCamera = { motion: string; name: string; doorbell: boolean };
 export type Announce = {
   echoes: string[]; // Alexa Media Player media_player entities
