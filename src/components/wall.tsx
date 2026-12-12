@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { removeAutomation, setSnapshots, SNAPSHOTS_ID, useAutomation } from '@/automations';
 import { degrees, roomReadings } from '@/climate';
-import { active as isActive, allDevices, allOff, domainOf, ICONS, useDevice } from '@/components/device-tile';
+import { active as isActive, alarmTap, allDevices, allOff, domainOf, ICONS, useDevice } from '@/components/device-tile';
 import { Chip } from '@/components/chip';
 import { DeviceSheet } from '@/components/device-sheet';
 import { HalloweenBoard, useHalloweenBoard } from '@/components/halloween';
@@ -225,7 +225,7 @@ export function Wall() {
   const scenes = none ? scenesOf(entities) : pinned.filter(isScene);
   const alarms = byDomain(entities, 'alarm_control_panel');
   const thermostat = byDomain(entities, 'climate')[0];
-  const devices = (none ? allDevices(entities, registry) : pinned.filter((e) => !e.attributes.snapshot_of && !isScene(e))).filter((e) => e !== thermostat);
+  const devices = (none ? allDevices(entities, registry) : pinned.filter((e) => !e.attributes.snapshot_of && !isScene(e))).filter((e) => e !== thermostat && domainOf(e) !== 'alarm_control_panel'); // the alarm has its own tile
   const rooms = Object.entries(roomReadings(entities, registry, areas))
     .filter(([, r]) => r.temperature !== undefined)
     .sort(([a], [b]) => a.localeCompare(b));
@@ -860,10 +860,7 @@ function SecurityTile({ alarm, size }: { alarm: HassEntity; size: number }) {
   const off = unavailable(alarm);
   const armed = alarm.state.startsWith('arm'); // 'arming' too, so it doesn't flick back
   const status = off ? 'Unavailable' : alarm.state === 'arming' ? 'Arming…' : armed ? 'Armed' : 'Disarmed';
-  const flip = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    call('alarm_control_panel', armed ? 'alarm_disarm' : 'alarm_arm_away', { entity_id: alarm.entity_id });
-  };
+  const flip = () => alarmTap(alarm, call);
   return (
     <Glass width={size} on={armed} center label={`${name(alarm)}, ${status}`} hint={armed ? 'Disarms' : 'Arms'} onPress={off ? undefined : flip}>
       <SymbolView name={armed ? 'lock.shield.fill' : 'shield'} size={size * 0.2} tintColor={armed ? '#1c1c1e' : off ? '#ffffff55' : '#fff'} />
