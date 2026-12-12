@@ -299,7 +299,7 @@ export function Wall() {
                 )}
               </View>
               <View style={styles.row}>
-                {suggested.slice(0, cols >= 4 ? 3 : 1).map((x) => (
+                {suggested.slice(0, width >= 1000 ? 3 : width >= 820 ? 2 : 1).map((x) => (
                   <Pill key={x.key} icon={x.icon} label={x.label} on={false} onPress={() => void x.run()} />
                 ))}
                 {on.length > 0 && <Pill icon="power" label="All off" on={false} onPress={() => allOff(call, on)} />}
