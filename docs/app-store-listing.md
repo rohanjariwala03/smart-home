@@ -18,32 +18,41 @@ dashboards, no YAML, nothing in the cloud.
 
 ## Description (4000)
 
-Kestrel is a fast, native iPhone, iPad and Apple Watch app for Home Assistant.
+Kestrel is a fast, native iPhone, iPad, Apple Watch and Apple TV app for Home Assistant.
 
 It opens straight to the things you use: no web dashboard to load, no YAML to write. Sign in with your Home Assistant's
-own login page and your devices, rooms and cameras are already there.
+own login page and your devices, rooms and cameras are already there, with Home filled in with your cameras, scenes,
+locks and lights.
 
 INSTANT CONTROL
-• Lights, colours, fans, switches, TVs and speakers, grouped by room
+• Lights, colours, fans, switches, TVs and speakers, grouped by room, with search
+• Locks, garage doors, gates, blinds and shutters, with a confirmation before anything opens
+• Alarm panels with their code and every arm mode, and water valves
 • Pin your favourites to Home and switch everything off in one tap
+• "Right now": what's worth a tap at this hour, like Good Morning, closing the blinds at dusk or locking up at night
 • Thermostat control with heat, cool and auto ranges
 
 CAMERAS
-• Live view, recent clips and snapshots
+• Live view from any Home Assistant camera, recent clips and snapshots
 • Two-way talk on supported cameras
 • A doorbell press can open the camera straight away
 
-SCENES AND SCHEDULES, NO YAML
+SCENES, SCHEDULES AND ALERTS, NO YAML
 • Make scenes and schedules in the app
+• Auto-close the garage, auto-lock the door, and get told when either is left open
+• See who unlocked the door and when the garage opened over the last 24 hours
 • They're saved as normal Home Assistant scenes and automations, so they keep running when your phone is off
 
 EVERYWHERE YOU ARE
 • Home-screen widgets and Control Center controls
 • An Apple Watch app with your favourites
 • Siri: "Turn off the lamp in Kestrel"
+• An Apple TV app: clock, weather, today's calendar, live cameras and scenes on the big screen
+• Home and away addresses: uses your home connection when it can and switches by itself when you leave
 
 MADE FOR THE WALL
 • On iPad, a wall dashboard with glass tiles, a clock, weather and cameras that fades to a clock when nobody's around
+• Works with Guided Access to keep the iPad on Kestrel
 
 PRIVATE BY DESIGN
 • Kestrel talks directly to your Home Assistant. No account, no Kestrel cloud, no tracking.
@@ -57,7 +66,7 @@ an independent app and is not affiliated with or endorsed by Home Assistant or t
 
 ## Keywords (100, comma separated, no spaces needed)
 
-smart home,home automation,lights,thermostat,camera,doorbell,widget,dashboard,hass,zigbee,matter,iot
+smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,dashboard,hass,iot
 
 ## What's New (first release)
 
