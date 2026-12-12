@@ -73,9 +73,12 @@ export const domainOf = (e: HassEntity) => e.entity_id.split('.')[0];
 
 /** Blinds, shutters, garage doors and gates, water valves, and locks: open or shut rather than on or off. */
 export const isBarrier = (e: HassEntity) => ['cover', 'lock', 'valve'].includes(domainOf(e));
-/** Open (a cover or valve open or moving open; a lock unlocked or opening). */
+/**
+ * Open (a cover or valve open or moving open; a lock unlocked or opening). A jammed lock counts as open too: it isn't
+ * locked, so its tile shows red and a tap tries to lock it again.
+ */
 export const isOpen = (e: HassEntity) =>
-  domainOf(e) !== 'lock' ? ['open', 'opening'].includes(e.state) : ['unlocked', 'unlocking', 'open', 'opening'].includes(e.state);
+  domainOf(e) !== 'lock' ? ['open', 'opening'].includes(e.state) : ['unlocked', 'unlocking', 'open', 'opening', 'jammed'].includes(e.state);
 /** Opening these lets someone in, so the app asks first. Closing or locking never asks. */
 export const guarded = (e: HassEntity) =>
   domainOf(e) === 'lock' || (domainOf(e) === 'cover' && ['garage', 'gate', 'door'].includes(e.attributes.device_class ?? ''));
@@ -118,6 +121,13 @@ export function barrierIcon(e: HassEntity, open: boolean): SFSymbol {
 
 // CoverEntityFeature.STOP, and ValveEntityFeature.STOP
 const COVER_STOP = 8;
+/** A cover or valve moving now that a tap (or the menu) stops instead of reversing, like its wall button. */
+const stops = (e: HassEntity) =>
+  ['cover', 'valve'].includes(domainOf(e)) && ['opening', 'closing'].includes(e.state) && ((e.attributes.supported_features ?? 0) & COVER_STOP) > 0;
+
+/** The keyboard for a lock's code: a number pad when its code_format only allows digits ("^\\d{4}$"). */
+export const codeKeyboard = (format?: string) =>
+  format === 'number' || /^\^?\\d(\{\d+(,\d*)?\}|[+*])?\$?$/.test(format ?? '') ? 'number-pad' : 'default';
 
 /**
  * Open or close a cover, lock or unlock a lock. Asks first before opening a door, gate or lock, and for the lock's
@@ -138,7 +148,7 @@ export function openOrShut(
     return Alert.prompt(`${verb} ${name(entity)}`, "Enter the lock's code.", [
       { text: 'Cancel', style: 'cancel' },
       { text: verb, onPress: (code?: string) => void (code && send(code)) },
-    ], 'secure-text', '', 'number-pad');
+    ], 'secure-text', '', codeKeyboard(entity.attributes.code_format));
   if (!open || !guarded(entity)) return send();
   Alert.alert(`${verb} ${name(entity)}?`, undefined, [
     { text: 'Cancel', style: 'cancel' },
@@ -302,8 +312,6 @@ export function useDevice(entity: HassEntity) {
   }
   if (barrier) {
     const lock = domainOf(entity) === 'lock';
-    const moving = ['opening', 'closing'].includes(entity.state);
-    const canStop = !lock && ((entity.attributes.supported_features ?? 0) & COVER_STOP) > 0;
     const pending = isOn ? (lock ? 'Unlocking…' : 'Opening…') : lock ? 'Locking…' : 'Closing…';
     return {
       off,
@@ -315,7 +323,7 @@ export function useDevice(entity: HassEntity) {
       toggle: () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         // A moving garage door or blind stops on a tap, like its wall button.
-        if (moving && canStop) return void call(domainOf(entity), `stop_${domainOf(entity)}`, { entity_id: entity.entity_id });
+        if (stops(entity)) return void call(domainOf(entity), `stop_${domainOf(entity)}`, { entity_id: entity.entity_id });
         openOrShut(entity, !isOn, call, (send) => shown.set(!isOn, send));
       },
     };
@@ -427,6 +435,7 @@ function useTileMenu(entity: HassEntity, isOn: boolean, toggle: (() => void) | u
   const verb =
     domainOf(entity) === 'alarm_control_panel' ? (isOn ? 'Disarm' : 'Arm')
     : !isBarrier(entity) ? (isOn ? 'Turn off' : 'Turn on')
+    : stops(entity) ? 'Stop' // the same as a tap
     : lock ? (isOn ? 'Lock' : 'Unlock')
     : isOn ? 'Close' : 'Open';
   const failed = (e: any) => Alert.alert('Timer failed', e?.message ?? String(e));

@@ -5,7 +5,7 @@ import { ActionSheetIOS, Alert, Button, Modal, Pressable, ScrollView, StyleSheet
 import { AlertRows } from '@/components/announce-settings';
 import { useRemoveDevice } from '@/components/remove-devices';
 import { Chip } from '@/components/chip';
-import { ALARM_STATE, armModes, armOrDisarm, barrierState, openOrShut } from '@/components/device-tile';
+import { ALARM_STATE, armModes, armOrDisarm, barrierState, codeKeyboard, guarded, openOrShut } from '@/components/device-tile';
 import { ActivityCard, AwayCard, FollowCard, IconCard, NameRoomCard, RenameButton, TimerCard } from '@/components/device-extras';
 import { ScheduleCard } from '@/components/schedule-card';
 import { Thermostat } from '@/components/thermostat';
@@ -219,7 +219,7 @@ function CoverControls({ entity }: { entity: HassEntity }) {
   // A valve has the same features and services (open_valve, stop_valve, set_valve_position); it has no tilt.
   const domain = entity.entity_id.split('.')[0];
   const cover = (service: string, data?: object) => call(domain, service.replace('cover', domain), { entity_id: entity.entity_id, ...data });
-  const basic = !(f & (COVER_OPEN | COVER_CLOSE)); // a cover that lists no features still opens and closes
+  const basic = !f; // a cover that lists no features at all still opens and closes
 
   return (
     <Card dim={unavailable(entity)}>
@@ -237,7 +237,16 @@ function CoverControls({ entity }: { entity: HassEntity }) {
             maximumValue={100}
             step={1}
             value={a.current_position}
-            onSlidingComplete={(position) => cover('set_cover_position', { position: Math.round(position) })}
+            onSlidingComplete={(p) => {
+              const position = Math.round(p);
+              const move = () => cover('set_cover_position', { position });
+              // Opening a garage door or gate further asks first, as the Open chip does.
+              if (!guarded(entity) || position <= (a.current_position ?? 0)) return void move();
+              Alert.alert(`Open ${name(entity)} to ${position}%?`, undefined, [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Open', onPress: () => void move() },
+              ]);
+            }}
           />
         </View>
       ) : null}
@@ -289,11 +298,17 @@ function AlarmControls({ entity }: { entity: HassEntity }) {
 function LockControls({ entity }: { entity: HassEntity }) {
   const { call } = useHA();
   const f: number = entity.attributes.supported_features ?? 0;
+  const unlatch = (code?: string) => call('lock', 'open', { entity_id: entity.entity_id, ...(code ? { code } : {}) });
   const openLatch = () =>
-    Alert.alert(`Open ${name(entity)}?`, 'This unlocks it and releases the latch.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Open', onPress: () => call('lock', 'open', { entity_id: entity.entity_id }) },
-    ]);
+    entity.attributes.code_format
+      ? Alert.prompt(`Open ${name(entity)}`, "This unlocks it and releases the latch. Enter the lock's code.", [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open', onPress: (code?: string) => void (code && unlatch(code)) },
+        ], 'secure-text', '', codeKeyboard(entity.attributes.code_format))
+      : Alert.alert(`Open ${name(entity)}?`, 'This unlocks it and releases the latch.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open', onPress: () => void unlatch() },
+        ]);
 
   return (
     <Card dim={unavailable(entity)}>
