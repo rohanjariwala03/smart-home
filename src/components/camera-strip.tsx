@@ -12,10 +12,10 @@ import { camerasOf, name, useHA } from '@/ha';
 // Dashboard row of camera snapshots (all of them, or just `ids`). Tap one for live view; "All live" opens the grid of
 // Local Camera Vision's cameras. Other cameras play through Home Assistant's own stream.
 export function CameraStrip({ ids }: { ids?: string[] }) {
-  const { creds, entities } = useHA();
+  const { creds, entities, devices: registry } = useHA();
   const [watch, setWatch] = useState<HassEntity>();
   const [grid, setGrid] = useState(false);
-  const cameras = camerasOf(entities).filter((e) => !ids || ids.includes(e.entity_id));
+  const cameras = camerasOf(entities, registry).filter((e) => !ids || ids.includes(e.entity_id));
   const gridded = cameras.filter((e) => e.attributes.snapshot_of);
   if (!creds || !cameras.length) return null;
 

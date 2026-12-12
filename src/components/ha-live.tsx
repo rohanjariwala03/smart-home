@@ -6,7 +6,7 @@ import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DEMO_LIVE } from '@/demo';
-import { name, useHA } from '@/ha';
+import { name, unavailable, useHA } from '@/ha';
 
 // CameraEntityFeature.STREAM
 const STREAM = 2;
@@ -21,13 +21,21 @@ export const isHaCamera = (e: HassEntity) => e.entity_id.startsWith('camera.') &
  */
 export function HaLiveView({ camera, onClose }: { camera: HassEntity; onClose: () => void }) {
   useKeepAwake();
-  const { conn, creds } = useHA();
+  const { conn, creds, devices: registry } = useHA();
   const insets = useSafeAreaInsets();
-  const canStream = ((camera.attributes.supported_features ?? 0) & STREAM) > 0;
+  // Home Assistant's own Blink cameras have no stream: their picture is the last clip's, live view is in the Blink app.
+  const blink = registry[camera.entity_id]?.manufacturer === 'Blink';
+  const canStream = !blink && ((camera.attributes.supported_features ?? 0) & STREAM) > 0;
+  const picture: string | undefined = camera.attributes.entity_picture;
   const [url, setUrl] = useState<string>();
+  const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState<string>();
   const [tick, setTick] = useState(0);
-  const error = !conn || !creds ? DEMO_LIVE : failed; // only the demo house has no connection here
+  const error =
+    !conn || !creds ? DEMO_LIVE // only the demo house has no connection here
+    : unavailable(camera) ? 'Home Assistant can’t reach this camera right now.'
+    : !canStream && !picture ? 'This camera has no picture or live stream in Home Assistant.'
+    : failed;
 
   useEffect(() => {
     if (!conn || !creds || !canStream) return;
@@ -40,7 +48,7 @@ export function HaLiveView({ camera, onClose }: { camera: HassEntity; onClose: (
   }, [conn, creds, camera.entity_id, canStream]);
 
   // Without a stream, the picture refreshes instead.
-  const still = !url && !!creds && !error;
+  const still = !canStream && !!creds && !error;
   useEffect(() => {
     if (!still) return;
     const t = setInterval(() => setTick((n) => n + 1), 2000);
@@ -51,7 +59,14 @@ export function HaLiveView({ camera, onClose }: { camera: HassEntity; onClose: (
     p.muted = true;
     p.play();
   });
-  const picture: string | undefined = camera.attributes.entity_picture;
+  // Home Assistant can hand out a stream that then won't play (camera unreachable, a codec iOS can't play).
+  useEffect(() => {
+    const sub = player.addListener('statusChange', ({ status, error: e }) => {
+      setPlaying(status === 'readyToPlay');
+      if (status === 'error') setFailed(`The live stream didn’t play${e?.message ? `: ${e.message}` : '.'}`);
+    });
+    return () => sub.remove();
+  }, [player]);
 
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" supportedOrientations={['portrait', 'landscape']} onRequestClose={onClose}>
@@ -60,13 +75,13 @@ export function HaLiveView({ camera, onClose }: { camera: HassEntity; onClose: (
           <Text style={styles.title} numberOfLines={1}>
             {name(camera)}
           </Text>
-          {url && <Text style={styles.live}>LIVE</Text>}
+          {url && playing && !failed && <Text style={styles.live}>LIVE</Text>}
           <Pressable accessibilityRole="button" hitSlop={12} onPress={onClose}>
             <Text style={styles.done}>Done</Text>
           </Pressable>
         </View>
         <View style={styles.flex}>
-          {url ? (
+          {url && !failed ? (
             <VideoView player={player} style={styles.flex} contentFit="contain" nativeControls allowsPictureInPicture />
           ) : error ? (
             <View style={styles.center}>
@@ -74,7 +89,10 @@ export function HaLiveView({ camera, onClose }: { camera: HassEntity; onClose: (
               <Text style={styles.note}>{error}</Text>
             </View>
           ) : creds && picture && !canStream ? (
-            <Image style={styles.flex} resizeMode="contain" source={{ uri: `${creds.url}${picture}&t=${tick}` }} />
+            <View style={styles.flex}>
+              <Image style={styles.flex} resizeMode="contain" source={{ uri: `${creds.url}${picture}&t=${tick}` }} />
+              {blink && <Text style={styles.note}>The latest picture. Live view is in the Blink app.</Text>}
+            </View>
           ) : (
             <View style={styles.center}>
               <ActivityIndicator color="#fff" />

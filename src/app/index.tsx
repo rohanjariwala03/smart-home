@@ -16,7 +16,7 @@ import { useGreeting, useWallDashboard, Wall } from '@/components/wall';
 import { WeatherCard } from '@/components/weather';
 import { Spacing } from '@/constants/theme';
 import { useFavourites } from '@/favourites';
-import { byDomain, name, useHA } from '@/ha';
+import { byDomain, camerasOf, name, useHA } from '@/ha';
 import { runScene } from '@/scenes';
 
 // An iPad gets the wall dashboard (unless it's turned off in Settings); the phone always gets its favourites list.
@@ -38,7 +38,9 @@ function HomeScreen() {
   const on = allDevices(entities, registry).filter(active).length;
   const pinned = (favourites ?? []).flatMap((id) => (entities[id] ? [entities[id]] : []));
   const isCamera = (e: HassEntity) => domainOf(e) === 'camera';
-  const cameras = pinned.filter(isCamera).map((e) => e.entity_id);
+  // The cameras the strip shows (not Local Camera Vision's helpers), as on the Wall.
+  const shown = camerasOf(entities, registry);
+  const cameras = pinned.filter((e) => shown.includes(e)).map((e) => e.entity_id);
   const scenes = pinned.filter((e) => ['scene', 'script'].includes(domainOf(e)));
   const thermostat = byDomain(entities, 'climate')[0];
   const devices = pinned.filter((e) => !isCamera(e) && !scenes.includes(e) && e !== thermostat);

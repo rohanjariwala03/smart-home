@@ -218,12 +218,12 @@ export function Wall() {
   useDoorbell((camera, now) => showDoor(camera, false, now));
   useMotion(doorCameras, (camera, now) => showDoor(camera, true, now));
 
-  const allCameras = camerasOf(entities);
+  const allCameras = camerasOf(entities, registry);
   const isCamera = (e: HassEntity) => domainOf(e) === 'camera';
   const pinned = (favourites ?? []).flatMap((id) => (entities[id] ? [entities[id]] : []));
   const isScene = (e: HassEntity) => ['scene', 'script'].includes(domainOf(e));
   const none = !pinned.length;
-  const cameras = none ? allCameras : pinned.filter(isCamera);
+  const cameras = none ? allCameras : pinned.filter((e) => allCameras.includes(e)); // Home shows the same ones
   const scenes = none ? scenesOf(entities) : pinned.filter(isScene);
   const alarms = byDomain(entities, 'alarm_control_panel');
   const thermostat = byDomain(entities, 'climate')[0];
