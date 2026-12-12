@@ -13,17 +13,24 @@ import {
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, AppState } from 'react-native';
 
+import { pickAddress } from '@/pick-address';
 import { DEMO_CREDS, DEMO_REGISTRY, demoCall, demoEntities, setDemo, useDemo } from '@/demo';
 
 // home-assistant-js-websocket handles the auth handshake, request ids,
 // reconnect with backoff and re-subscribing after a reconnect.
 
-export type Creds = { url: string; token: string };
+/** `remote`: an optional second address for away from home (e.g. Nabu Casa); `url` is tried first. */
+export type Creds = { url: string; token: string; remote?: string };
 
 export type Status = 'loading' | 'no-config' | 'connecting' | 'ready' | 'disconnected' | 'error';
 
 type HA = {
+  /** `url` is the address in use right now: the home one, or the away one when home isn't reachable. */
   creds: Creds | null;
+  /** The addresses as saved in Settings. */
+  saved: Creds | null;
+  /** True while connected through the away address. */
+  away: boolean;
   conn: Connection | null;
   status: Status;
   error?: string;
@@ -96,6 +103,7 @@ export function useHA() {
 
 export function HAProvider({ children }: { children: ReactNode }) {
   const [creds, setCreds] = useState<Creds | null | undefined>(undefined);
+  const [active, setActive] = useState<string>();
   const [conn, setConn] = useState<Connection | null>(null);
   const [live, setLive] = useState<'ready' | 'disconnected' | 'error'>('ready');
   const [error, setError] = useState<string>();
@@ -130,10 +138,36 @@ export function HAProvider({ children }: { children: ReactNode }) {
     let c: Connection | undefined;
     let unsub: (() => void) | undefined;
 
-    createConnection({ auth: createLongLivedTokenAuth(creds.url, creds.token), setupRetry: 5 }).then(
-      (connection) => {
+    let reconnect: ReturnType<typeof setTimeout> | undefined;
+    let foreground: { remove: () => void } | undefined;
+    const { remote } = creds;
+    const open = (url: string, retries: number) =>
+      createConnection({ auth: createLongLivedTokenAuth(url, creds.token), setupRetry: retries });
+    const pick = pickAddress(open, creds.url, remote, (err) => err === ERR_INVALID_AUTH);
+
+    pick.then(
+      ([connection, url]) => {
         if (cancelled) return connection.close();
         c = connection;
+        setActive(url);
+        shareWithWidget({ url, token: creds.token }); // the widget uses whichever address works now
+        if (remote) {
+          // Left home (or came back): the address in use stops answering, so pick again instead of retrying it.
+          connection.addEventListener('disconnected', () => {
+            reconnect = setTimeout(() => setAttempt((n) => n + 1), 5000);
+          });
+          connection.addEventListener('ready', () => clearTimeout(reconnect));
+          // Back from the background on the away address: if home answers now, switch to it.
+          if (url === remote)
+            foreground = AppState.addEventListener('change', (st) => {
+              if (st !== 'active') return;
+              const ctl = new AbortController();
+              const t = setTimeout(() => ctl.abort(), 2000);
+              fetch(`${creds.url}/api/`, { headers: { Authorization: `Bearer ${creds.token}` }, signal: ctl.signal })
+                .then((r) => r.ok && setAttempt((n) => n + 1), () => {})
+                .finally(() => clearTimeout(t));
+            });
+        }
         // ponytail: registries reload on (re)connect only; subscribe to *_registry_updated if live edits matter.
         const refreshAreas = () => loadRegistry(connection).then(setRegistry, () => {});
         refreshAreas();
@@ -149,12 +183,14 @@ export function HAProvider({ children }: { children: ReactNode }) {
         setConn(connection);
       },
       (err) => {
-        if (!cancelled) setError(err === ERR_INVALID_AUTH ? 'Invalid token' : `Cannot reach ${creds.url}`);
+        if (!cancelled) setError(err === ERR_INVALID_AUTH ? 'Invalid token' : `Cannot reach ${creds.url}${remote ? ` or ${remote}` : ''}`);
       },
     );
 
     return () => {
       cancelled = true;
+      clearTimeout(reconnect);
+      foreground?.remove();
       unsub?.();
       c?.close();
     };
@@ -182,6 +218,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
     setError(undefined);
     setEntities({});
     setRegistry(EMPTY);
+    setActive(undefined);
     setCreds(next);
   };
 
@@ -200,6 +237,8 @@ export function HAProvider({ children }: { children: ReactNode }) {
   const value: HA = demo
     ? {
         creds: DEMO_CREDS,
+        saved: DEMO_CREDS,
+        away: false,
         conn: null,
         status,
         entities: demoState,
@@ -212,7 +251,9 @@ export function HAProvider({ children }: { children: ReactNode }) {
         reloadRegistry: () => {},
       }
     : {
-        creds: creds ?? null,
+        creds: creds ? { ...creds, url: active ?? creds.url } : null,
+        saved: creds ?? null,
+        away: !!active && active !== creds?.url,
         conn,
         status,
         error,

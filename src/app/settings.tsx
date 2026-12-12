@@ -19,7 +19,7 @@ import { signIn } from '@/sign-in';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function SettingsScreen() {
-  const { creds, conn, status, error, entities, save } = useHA();
+  const { creds, saved, away, conn, status, error, entities, save } = useHA();
   const demo = isDemo(creds);
   const { favourites, save: saveFavourites } = useFavourites();
   const exitDemo = () => {
@@ -29,7 +29,9 @@ export default function SettingsScreen() {
   };
   const theme = useTheme();
   const [draftUrl, setUrl] = useState<string>();
-  const url = draftUrl ?? creds?.url ?? '';
+  const url = draftUrl ?? saved?.url ?? '';
+  const [draftRemote, setRemote] = useState<string>();
+  const remote = draftRemote ?? saved?.remote ?? '';
   const [token, setToken] = useState('');
   const [signing, setSigning] = useState<string>();
   const [found, setFound] = useState<FoundHA[]>();
@@ -43,8 +45,10 @@ export default function SettingsScreen() {
   const input = [styles.input, { color: theme.text, borderColor: theme.textSecondary }];
 
   const trimmedUrl = url.trim().replace(/\/+$/, '');
-  const nextToken = token.trim() || creds?.token || '';
-  const urlOk = /^https?:\/\/.+/.test(trimmedUrl);
+  const nextToken = token.trim() || saved?.token || '';
+  const trimmedRemote = remote.trim().replace(/\/+$/, '') || undefined;
+  const urlOk = /^https?:\/\/.+/.test(trimmedUrl) && (!trimmedRemote || /^https?:\/\/.+/.test(trimmedRemote));
+  const addressesChanged = !!saved && !demo && (trimmedUrl !== saved.url || trimmedRemote !== saved.remote);
   const valid = urlOk && nextToken.length > 0;
   const ready = status === 'ready' && !demo;
 
@@ -53,9 +57,9 @@ export default function SettingsScreen() {
     <Card>
       <ThemedText type="smallBold">Home Assistant</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {demo ? 'Demo house: sample devices, nothing real is changed' : ready ? `Connected · ${conn?.haVersion ?? ''} · ${Object.keys(entities).length} entities` : status === 'no-config' ? 'Not set up yet' : `${status}${error ? ` (${error})` : ''}`}
+        {demo ? 'Demo house: sample devices, nothing real is changed' : ready ? `Connected${away ? ' away from home' : ''} · ${conn?.haVersion ?? ''} · ${Object.keys(entities).length} entities` : status === 'no-config' ? 'Not set up yet' : `${status}${error ? ` (${error})` : ''}`}
       </ThemedText>
-      <Disclosure title="Address & sign-in" summary={creds?.url || undefined} initiallyOpen={!creds || demo}>
+      <Disclosure title="Address & sign-in" summary={saved?.url || undefined} initiallyOpen={!creds || demo}>
         <TextInput
           style={input}
           value={url}
@@ -83,6 +87,25 @@ export default function SettingsScreen() {
             onPress={search}
           />
         </View>
+        <TextInput
+          style={input}
+          value={remote}
+          onChangeText={setRemote}
+          placeholder="Away address (optional)"
+          placeholderTextColor={theme.textSecondary}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+        />
+        <ThemedText type="small" themeColor="textSecondary">
+          Away address: the one that works outside your home, e.g. https://xxxx.ui.nabu.casa. The app uses the home
+          address whenever it answers and switches by itself when you leave or come back.
+        </ThemedText>
+        {addressesChanged && (
+          <View style={styles.chips}>
+            <Chip icon="checkmark" label="Save addresses" disabled={!urlOk} onPress={() => save({ ...saved, url: trimmedUrl, remote: trimmedRemote })} />
+          </View>
+        )}
         <View style={styles.chips}>
           <Chip
             icon="person.crop.circle.badge.checkmark"
@@ -93,7 +116,7 @@ export default function SettingsScreen() {
               setSigning('Signing in…');
               try {
                 const next = await signIn(trimmedUrl);
-                if (next) await save({ url: trimmedUrl, token: next });
+                if (next) await save({ url: trimmedUrl, token: next, remote: trimmedRemote });
                 setSigning(undefined);
               } catch (e: any) {
                 setSigning(`Couldn’t sign in: ${e?.message ?? e}`);
@@ -129,7 +152,7 @@ export default function SettingsScreen() {
               label="Save & connect"
               disabled={!valid}
               onPress={() => {
-                save({ url: trimmedUrl, token: nextToken });
+                save({ url: trimmedUrl, token: nextToken, remote: trimmedRemote });
                 setToken('');
               }}
             />
