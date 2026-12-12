@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { HassEntity } from 'home-assistant-js-websocket';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -36,10 +37,11 @@ function HomeScreen() {
 
   const on = allDevices(entities, registry).filter(active).length;
   const pinned = (favourites ?? []).flatMap((id) => (entities[id] ? [entities[id]] : []));
-  const cameras = pinned.filter((e) => e.attributes.snapshot_of).map((e) => e.entity_id);
+  const isCamera = (e: HassEntity) => domainOf(e) === 'camera';
+  const cameras = pinned.filter(isCamera).map((e) => e.entity_id);
   const scenes = pinned.filter((e) => ['scene', 'script'].includes(domainOf(e)));
   const thermostat = byDomain(entities, 'climate')[0];
-  const devices = pinned.filter((e) => !e.attributes.snapshot_of && !scenes.includes(e) && e !== thermostat);
+  const devices = pinned.filter((e) => !isCamera(e) && !scenes.includes(e) && e !== thermostat);
   // Favourites are known before their states arrive: grey tiles hold their places meanwhile.
   const loading = !Object.keys(entities).length && ['loading', 'connecting', 'disconnected'].includes(status);
 

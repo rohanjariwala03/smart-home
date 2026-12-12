@@ -238,6 +238,13 @@ export const byDomain = (entities: HassEntities, ...domains: string[]) =>
 /** Scenes and scripts to offer, without the Halloween automation's "lights as they were" snapshot. */
 export const scenesOf = (entities: HassEntities) => byDomain(entities, 'scene', 'script').filter((e) => e.entity_id !== 'scene.halloween_before');
 
+/**
+ * Every camera people would recognise: Local Camera Vision's snapshot cameras and any other Home Assistant camera
+ * (Frigate, UniFi, Reolink…), but not Local Camera Vision's live-view twins.
+ */
+export const camerasOf = (entities: HassEntities) =>
+  byDomain(entities, 'camera').filter((e) => !e.attributes.proxy_slug && !e.entity_id.endsWith('_live_view'));
+
 export const name = (e: HassEntity) => e.attributes.friendly_name ?? e.entity_id;
 
 export const unavailable = (e?: HassEntity) => !e || e.state === 'unavailable' || e.state === 'unknown';

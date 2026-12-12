@@ -63,12 +63,15 @@ const SPECS: Spec[] = [
   ['scene.movie_night', '', null, { friendly_name: 'Movie Night' }],
   ['scene.good_morning', '', null, { friendly_name: 'Good Morning' }],
   ['scene.bedtime', '', null, { friendly_name: 'Bedtime' }],
+  // A camera from any other integration (Frigate, UniFi, Reolink…): no snapshot_of, live view through Home Assistant.
+  ['camera.backyard', 'idle', 'Backyard', { friendly_name: 'Backyard', supported_features: 2, entity_picture: still('1558036117-15d82a90b9b1') }],
 ];
 
 /** Pinned to Home the first time the demo opens, so the dashboard looks lived-in. */
 export const DEMO_FAVOURITES = [
   'camera.front_door',
   'camera.living_room',
+  'camera.backyard',
   'scene.movie_night',
   'scene.good_morning',
   'light.ceiling_lights',

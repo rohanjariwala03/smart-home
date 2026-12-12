@@ -29,6 +29,7 @@ import { Chip } from '@/components/chip';
 import { ClipsSheet, type Clip } from '@/components/clips';
 import { RenameButton } from '@/components/device-extras';
 import { DeviceSheet, stateText } from '@/components/device-sheet';
+import { HaLiveView } from '@/components/ha-live';
 import { LiveGrid } from '@/components/live-grid';
 import { LiveView } from '@/components/live-view';
 import { PeopleSheet } from '@/components/people-sheet';
@@ -39,7 +40,7 @@ import { ThemedView } from '@/components/themed-view';
 import { TodayStrip } from '@/components/today-strip';
 import { armStatus, Toggle } from '@/components/toggle';
 import { FavouriteButton } from '@/favourites';
-import { byDomain, name, unavailable, useHA } from '@/ha';
+import { byDomain, camerasOf, name, unavailable, useHA } from '@/ha';
 import { usePeople } from '@/vision';
 
 const BLINK_APP_STORE = 'https://apps.apple.com/app/id1013961111';
@@ -70,7 +71,8 @@ export default function CamerasScreen() {
   }>();
   // Live cameras are opened from their snapshot camera's card, not listed on their own. While a camera is offline
   // Home Assistant drops its attributes (proxy_slug too), so the entity id is checked as well.
-  const cameras = byDomain(entities, 'camera').filter((e) => !e.attributes.proxy_slug && !e.entity_id.endsWith('_live_view'));
+  const cameras = camerasOf(entities);
+  const blink = Object.values(devices).some((d) => d.manufacturer === 'Blink');
   const liveCamera = live ? cameras.find((e) => e.attributes.snapshot_of === live) : undefined;
   const syncs = byDomain(entities, 'alarm_control_panel').filter(
     (e) => devices[e.entity_id]?.manufacturer === 'Blink',
@@ -103,7 +105,7 @@ export default function CamerasScreen() {
       {!blinkSignedOut(entities) && blinkUnreachable(entities) && <BlinkRetryCard />}
       {cameras.length === 0 && (
         <ThemedText type="small" themeColor="textSecondary">
-          No cameras yet. Add Blink in Settings → Add by brand.
+          No cameras yet. Cameras you add to Home Assistant show up here (or add one in Settings › Add by brand).
         </ThemedText>
       )}
       {syncs.map((e) => (
@@ -175,9 +177,11 @@ export default function CamerasScreen() {
       {clip && <ClipsSheet initial={clip} onClose={() => setClip(undefined)} />}
       {peopleOpen && <PeopleSheet onClose={() => setPeopleOpen(false)} />}
       {timelapse && <TimelapseSheet onClose={() => setTimelapse(false)} />}
-      <View style={styles.chips}>
-        <Chip icon="arrow.up.forward.app" label="Open Blink app" onPress={() => Linking.openURL(BLINK_APP_STORE)} />
-      </View>
+      {blink && (
+        <View style={styles.chips}>
+          <Chip icon="arrow.up.forward.app" label="Open Blink app" onPress={() => Linking.openURL(BLINK_APP_STORE)} />
+        </View>
+      )}
     </Screen>
   );
 }
@@ -218,7 +222,9 @@ function Camera({ entity, notify, vision, onClips }: {
   const picture: string | undefined = entity.attributes.entity_picture;
   const isBlink = device?.manufacturer === 'Blink';
   const doorbell = live?.attributes.camera_type === 'doorbell';
-  const canWatch = !!creds && !!slug && !unavailable(live);
+  // Local Camera Vision's own live view; any other camera except HA's Blink one (no stream) plays through Home Assistant.
+  const haLive = !slug && !isBlink;
+  const canWatch = !!creds && (slug ? !unavailable(live) : haLive && !unavailable(entity));
   const alertsOn = useAutomation(alertId(entity.entity_id))?.state === 'on';
   const lightsOn = !!useAutomation(motionLightId(entity.entity_id));
 
@@ -256,7 +262,7 @@ function Camera({ entity, notify, vision, onClips }: {
         <View style={[styles.image, styles.offline]} accessible accessibilityLabel={`${name(entity)} is offline`}>
           <SymbolView name="wifi.slash" size={28} tintColor="#fff" />
           <Text style={styles.offlineText}>Camera offline</Text>
-          <Text style={styles.offlineHint}>Check its batteries and Wi-Fi in the Blink app.</Text>
+          <Text style={styles.offlineHint}>{isBlink ? 'Check its batteries and Wi-Fi in the Blink app.' : 'Home Assistant can’t reach it right now.'}</Text>
         </View>
       ) : creds && picture && (
         // Tap the snapshot to watch live.
@@ -281,7 +287,7 @@ function Camera({ entity, notify, vision, onClips }: {
         </ThemedText>
       )}
       <View style={styles.chips}>
-        {slug ? (
+        {slug || haLive ? (
           <Chip icon="video.fill" label="Live" disabled={!canWatch} onPress={() => setWatching(true)} />
         ) : (
           // HA's Blink integration has no live stream; the Blink app does.
@@ -308,6 +314,7 @@ function Camera({ entity, notify, vision, onClips }: {
           {motion && <MotionLightCard camera={entity} motion={motion} />}
         </Disclosure>
       )}
+      {watching && haLive && <HaLiveView camera={entity} onClose={() => setWatching(false)} />}
       {watching && creds && slug && (
         <LiveView
           creds={creds}
