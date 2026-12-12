@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import { findHomeAssistant, type FoundHA } from '../../modules/ha-discovery';
 
@@ -175,6 +175,34 @@ export default function SettingsScreen() {
       <AnnounceSettings />
 
       <WallSetting />
+
+      {ready && (
+        <Card>
+          <ThemedText type="smallBold">Apple TV</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Kestrel for Apple TV shows the time, weather, today&apos;s calendar, cameras, scenes and devices on the TV.
+            To connect it, make a token here and choose Copy, then on the TV select the token field and paste it with the
+            keyboard that pops up on this iPhone.
+          </ThemedText>
+          <View style={styles.chips}>
+            <Chip
+              icon="appletv"
+              label="Copy a token for Apple TV"
+              onPress={() =>
+                conn
+                  ?.sendMessagePromise<string>({
+                    type: 'auth/long_lived_access_token',
+                    // Names must be unique in Home Assistant; the date also tells TVs apart under Security.
+                    client_name: `Kestrel Apple TV ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+                    lifespan: 3650,
+                  })
+                  .then((token) => Share.share({ message: token }))
+                  .catch((e) => Alert.alert('Couldn’t make a token', e?.message ?? String(e)))
+              }
+            />
+          </View>
+        </Card>
+      )}
 
       {creds && !demo && haCard}
     </Screen>

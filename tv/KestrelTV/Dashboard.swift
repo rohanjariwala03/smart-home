@@ -1,0 +1,193 @@
+import SwiftUI
+
+struct Dashboard: View {
+  @Environment(Home.self) private var home
+  @State private var fullScreen: Entity?
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 48) {
+        Header()
+        if let error = home.error { Text(error).foregroundStyle(.red) }
+
+        let cameras = home.list("camera")
+        if !cameras.isEmpty {
+          Section("Cameras") {
+            ScrollView(.horizontal) {
+              LazyHStack(spacing: 40) {
+                ForEach(cameras) { cam in
+                  Button { fullScreen = cam } label: {
+                    Snapshot(camera: cam, every: 5).frame(width: 560, height: 315)
+                    Text(cam.name)
+                  }
+                  .buttonStyle(.borderless)
+                }
+              }
+              .padding(.vertical, 30)
+            }
+          }
+        }
+
+        let scenes = home.list("scene")
+        if !scenes.isEmpty {
+          Section("Scenes") {
+            ScrollView(.horizontal) {
+              HStack(spacing: 30) {
+                ForEach(scenes) { s in
+                  Button { home.call("scene", "turn_on", s.entity_id) } label: { Label(s.name, systemImage: "sparkles") }
+                }
+              }
+              .padding(.vertical, 20)
+            }
+          }
+        }
+
+        if !home.events.isEmpty {
+          Section("Today") {
+            ForEach(home.events) { e in
+              HStack(spacing: 24) {
+                Text(e.time?.formatted(date: .omitted, time: .shortened) ?? "All day").foregroundStyle(.secondary).frame(width: 200, alignment: .leading)
+                Text(e.summary)
+              }
+            }
+          }
+        }
+
+        let devices = home.list("light", "fan", "switch", "cover", "lock")
+        if !devices.isEmpty {
+          Section("Devices") {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 4), spacing: 40) {
+              ForEach(devices) { DeviceButton(entity: $0) }
+            }
+          }
+        }
+
+        Button("Sign out", role: .destructive) { home.signOut() }
+      }
+      .padding(80)
+    }
+    .task { await home.run() }
+    .fullScreenCover(item: $fullScreen) { cam in
+      Snapshot(camera: cam, every: 1).ignoresSafeArea()
+    }
+  }
+}
+
+private struct Section<Content: View>: View {
+  let title: String
+  @ViewBuilder let content: Content
+  init(_ title: String, @ViewBuilder content: () -> Content) {
+    self.title = title
+    self.content = content()
+  }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 20) {
+      Text(title).font(.title3).foregroundStyle(.secondary)
+      content
+    }
+  }
+}
+
+private struct Header: View {
+  @Environment(Home.self) private var home
+
+  var body: some View {
+    TimelineView(.everyMinute) { ctx in
+      HStack(alignment: .firstTextBaseline, spacing: 60) {
+        VStack(alignment: .leading) {
+          Text(ctx.date.formatted(date: .omitted, time: .shortened)).font(.system(size: 120, weight: .thin))
+          Text("\(greeting(ctx.date)) · \(ctx.date.formatted(.dateTime.weekday(.wide).month().day()))").foregroundStyle(.secondary)
+        }
+        Spacer()
+        if let w = home.list("weather").first, let t = w.attributes["temperature"]?.number {
+          VStack(alignment: .trailing) {
+            Text("\(Int(t.rounded()))°").font(.system(size: 80, weight: .light))
+            Text(w.state.replacingOccurrences(of: "-", with: " ").capitalized).foregroundStyle(.secondary)
+          }
+        }
+        if let c = home.list("climate").first, let t = c.attributes["current_temperature"]?.number {
+          VStack(alignment: .trailing) {
+            Text("\(Int(t.rounded()))°").font(.system(size: 80, weight: .light))
+            Text("Inside").foregroundStyle(.secondary)
+          }
+        }
+      }
+    }
+  }
+
+  private func greeting(_ d: Date) -> String {
+    switch Calendar.current.component(.hour, from: d) {
+    case 5..<12: "Good morning"
+    case 12..<17: "Good afternoon"
+    case 17..<22: "Good evening"
+    default: "Good night"
+    }
+  }
+}
+
+/// A camera picture that refreshes in place, keeping the last frame while the next loads.
+private struct Snapshot: View {
+  @Environment(Home.self) private var home
+  let camera: Entity
+  let every: Double
+  @State private var image: UIImage?
+
+  var body: some View {
+    ZStack {
+      Color.black
+      if let image { Image(uiImage: image).resizable().scaledToFit() } else { ProgressView() }
+    }
+    .task(id: camera.id) {
+      var tick = 0
+      while !Task.isCancelled {
+        if let u = home.picture(camera, tick: tick), let (data, _) = try? await URLSession.shared.data(from: u), let img = UIImage(data: data) {
+          image = img
+        }
+        tick += 1
+        try? await Task.sleep(for: .seconds(every))
+      }
+    }
+  }
+}
+
+/// One tap does the obvious thing. Locks and garage doors only lock and close from here: opening the house stays on the phone.
+private struct DeviceButton: View {
+  @Environment(Home.self) private var home
+  let entity: Entity
+
+  private var guarded: Bool {
+    entity.domain == "lock" || (entity.domain == "cover" && ["garage", "gate", "door"].contains(entity.attributes["device_class"]?.string ?? ""))
+  }
+  private var on: Bool { ["on", "open", "opening", "unlocked"].contains(entity.state) }
+  private var action: (String, String)? {
+    switch entity.domain {
+    case "lock": entity.state == "unlocked" ? ("lock", "lock") : nil
+    case "cover": on ? ("cover", "close_cover") : guarded ? nil : ("cover", "open_cover")
+    default: (entity.domain, "toggle")
+    }
+  }
+  private var icon: String {
+    switch entity.domain {
+    case "light": on ? "lightbulb.fill" : "lightbulb"
+    case "fan": "fan"
+    case "lock": on ? "lock.open.fill" : "lock.fill"
+    case "cover": guarded ? "door.garage.closed" : "blinds.horizontal.closed"
+    default: "power"
+    }
+  }
+
+  var body: some View {
+    Button {
+      if let (domain, service) = action { home.call(domain, service, entity.entity_id) }
+    } label: {
+      VStack(alignment: .leading, spacing: 12) {
+        Image(systemName: icon).font(.title).foregroundStyle(on ? .yellow : .secondary)
+        Text(entity.name).lineLimit(1)
+        Text(entity.state.capitalized).font(.caption).foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(12)
+    }
+    .disabled(action == nil)
+  }
+}
