@@ -75,7 +75,7 @@ export default function DevicesScreen() {
         </Card>
       )}
 
-      {devices.length > 12 && (
+      {devices.length > 8 && (
         <TextInput
           style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
           value={query}
