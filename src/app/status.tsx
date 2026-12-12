@@ -176,7 +176,7 @@ function Activity() {
       {log === undefined ? (
         <ThemedText type="small" themeColor="textSecondary">Loading…</ThemedText>
       ) : rows.length ? (
-        rows.map((r) => <Row key={`${r.entity_id}${r.when}`} icon={r.icon} label={r.text} value={when(r.when)} />)
+        rows.map((r) => <Row key={`${r.entity_id}${r.when}`} icon={r.icon} label={r.text} value={when(r.when)} lines={2} />)
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
           No doors, locks or comings and goings.
@@ -356,11 +356,11 @@ function HealthAlerts() {
   );
 }
 
-function Row({ icon, label, value, tone = 'none' }: { icon: SFSymbol; label: string; value?: string; tone?: Tone }) {
+function Row({ icon, label, value, tone = 'none', lines = 1 }: { icon: SFSymbol; label: string; value?: string; tone?: Tone; lines?: number }) {
   return (
     <View style={styles.row} accessible accessibilityLabel={`${label}${value ? `: ${value}` : ''}`}>
       <SymbolView name={icon} size={18} tintColor={TONE[tone]} />
-      <ThemedText style={styles.flex} numberOfLines={1}>{label}</ThemedText>
+      <ThemedText style={styles.flex} numberOfLines={lines}>{label}</ThemedText>
       {value !== undefined && (
         <ThemedText themeColor="textSecondary" numberOfLines={2} style={styles.value}>
           {value}
