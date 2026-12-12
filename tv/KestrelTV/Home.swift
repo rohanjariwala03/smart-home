@@ -27,7 +27,12 @@ struct Event: Decodable, Identifiable {
   struct When: Decodable { let dateTime: String?; let date: String? }
   let summary: String
   let start: When
-  var id: String { summary + (start.dateTime ?? start.date ?? "") }
+  let end: When?
+  let uid: String?
+  /// Set after decoding: the same event can be in two calendars.
+  var calendar = ""
+  var id: String { [calendar, uid ?? summary, start.dateTime ?? start.date ?? "", end?.dateTime ?? end?.date ?? ""].joined(separator: "|") }
+  private enum CodingKeys: String, CodingKey { case summary, start, end, uid }
   /// nil for an all-day event.
   var time: Date? { start.dateTime.flatMap { try? Date($0, strategy: .iso8601) } }
 }
@@ -47,15 +52,16 @@ struct Event: Decodable, Identifiable {
 
   /// Checks the address and token against Home Assistant before keeping them.
   func signIn(url: String, token: String) async -> String? {
-    let url = url.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "/+$", with: "", options: .regularExpression)
+    var url = url.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/+$", with: "", options: .regularExpression)
+    if !url.lowercased().hasPrefix("http://"), !url.lowercased().hasPrefix("https://") { url = "http://" + url }
     let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
     do {
       _ = try await request("/api/", base: url, token: token)
     } catch {
       return error.localizedDescription
     }
+    guard Keychain.set("token", token) else { return "Couldn't save the token on this Apple TV." }
     UserDefaults.standard.set(url, forKey: "url")
-    Keychain.set("token", token)
     self.url = url
     self.token = token
     return nil
@@ -70,17 +76,20 @@ struct Event: Decodable, Identifiable {
   /// Polls while the dashboard is on screen.
   // ponytail: polling /api/states every 5 s; subscribe over the websocket if big homes make it slow.
   func run() async {
-    var tick = 0
+    var eventsLoaded = Date.distantPast
     while !Task.isCancelled {
       do {
         let list = try JSONDecoder().decode([Entity].self, from: try await request("/api/states"))
         entities = Dictionary(list.map { ($0.entity_id, $0) }, uniquingKeysWith: { a, _ in a })
         error = nil
-        if tick % 60 == 0 { await loadEvents() }
+        // Every 5 minutes, counted from the last load that happened (not from start-up, which may have failed).
+        if eventsLoaded.timeIntervalSinceNow < -300 {
+          await loadEvents()
+          eventsLoaded = .now
+        }
       } catch {
         self.error = error.localizedDescription
       }
-      tick += 1
       try? await Task.sleep(for: .seconds(5))
     }
   }
@@ -112,7 +121,7 @@ struct Event: Decodable, Identifiable {
     for cal in list("calendar") {
       let path = "/api/calendars/\(cal.entity_id)?start=\(f.string(from: start))&end=\(f.string(from: end))"
       if let data = try? await request(path.replacingOccurrences(of: "+", with: "%2B")), let list = try? JSONDecoder().decode([Event].self, from: data) {
-        all += list
+        all += list.map { var e = $0; e.calendar = cal.entity_id; return e }
       }
     }
     events = all.sorted { ($0.time ?? .distantPast) < ($1.time ?? .distantPast) }
@@ -174,12 +183,13 @@ enum Keychain {
     guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
     return String(data: data, encoding: .utf8)
   }
-  static func set(_ key: String, _ value: String?) {
+  @discardableResult
+  static func set(_ key: String, _ value: String?) -> Bool {
     SecItemDelete(query(key) as CFDictionary)
-    guard let value else { return }
+    guard let value else { return true }
     var q = query(key)
     q[kSecValueData as String] = Data(value.utf8)
-    SecItemAdd(q as CFDictionary, nil)
+    return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
   }
 }
 

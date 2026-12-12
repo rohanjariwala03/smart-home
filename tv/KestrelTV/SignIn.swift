@@ -17,7 +17,7 @@ struct SignIn: View {
         ForEach(found ?? [], id: \.url) { h in
           Button("\(h.name) · \(h.url)") { url = h.url }
         }
-        if found == nil { ProgressView(); Text("Looking on this network…").foregroundStyle(.secondary) }
+        if found?.isEmpty ?? true { ProgressView(); Text("Looking on this network…").foregroundStyle(.secondary) }
       }
 
       TextField("Address, e.g. http://192.168.1.20:8123", text: $url)
@@ -43,6 +43,11 @@ struct SignIn: View {
     }
     .padding(80)
     .frame(maxWidth: 1400)
-    .task { found = await findHomeAssistant() }
+    // Keeps looking until it finds one: the first look often runs while the Local Network prompt is still up.
+    .task {
+      while !Task.isCancelled, found?.isEmpty ?? true {
+        found = await findHomeAssistant()
+      }
+    }
   }
 }

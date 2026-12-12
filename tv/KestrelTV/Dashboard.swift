@@ -166,7 +166,8 @@ private struct Snapshot: View {
     .task(id: camera.id) {
       var tick = 0
       while !Task.isCancelled {
-        if let u = home.picture(camera, tick: tick), let (data, _) = try? await URLSession.shared.data(from: u), let img = UIImage(data: data) {
+        // The current entity each time: its entity_picture token changes every few minutes.
+        if let u = home.picture(home.entities[camera.id] ?? camera, tick: tick), let (data, _) = try? await URLSession.shared.data(from: u), let img = UIImage(data: data) {
           image = img
         }
         tick += 1
@@ -177,18 +178,26 @@ private struct Snapshot: View {
 }
 
 /// One tap does the obvious thing. Locks and garage doors only lock and close from here: opening the house stays on the phone.
+/// A cover that doesn't say it's a blind could be a garage door, and a switch named like a garage or gate opener could
+/// open one, so both are treated the same way.
 private struct DeviceButton: View {
   @Environment(Home.self) private var home
   let entity: Entity
 
   private var guarded: Bool {
-    entity.domain == "lock" || (entity.domain == "cover" && ["garage", "gate", "door"].contains(entity.attributes["device_class"]?.string ?? ""))
+    switch entity.domain {
+    case "lock": true
+    case "cover": !["blind", "shade", "shutter", "curtain", "awning", "window"].contains(entity.attributes["device_class"]?.string ?? "")
+    case "switch": entity.name.range(of: #"\b(garage|gate|door|opener)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+    default: false
+    }
   }
   private var on: Bool { ["on", "open", "opening", "unlocked"].contains(entity.state) }
   private var action: (String, String)? {
     switch entity.domain {
     case "lock": entity.state == "unlocked" ? ("lock", "lock") : nil
     case "cover": on ? ("cover", "close_cover") : guarded ? nil : ("cover", "open_cover")
+    case "switch" where guarded: nil
     default: (entity.domain, "toggle")
     }
   }
