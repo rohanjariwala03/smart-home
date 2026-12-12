@@ -225,7 +225,7 @@ export function Wall() {
   const scenes = none ? scenesOf(entities) : pinned.filter(isScene);
   const alarms = byDomain(entities, 'alarm_control_panel');
   const thermostat = byDomain(entities, 'climate')[0];
-  const devices = (none ? allDevices(entities, registry) : pinned.filter((e) => !e.attributes.snapshot_of && !isScene(e))).filter((e) => e !== thermostat && domainOf(e) !== 'alarm_control_panel'); // the alarm has its own tile
+  const devices = (none ? allDevices(entities, registry) : pinned.filter((e) => !e.attributes.snapshot_of && !isScene(e))).filter((e) => e !== thermostat);
   const rooms = Object.entries(roomReadings(entities, registry, areas))
     .filter(([, r]) => r.temperature !== undefined)
     .sort(([a], [b]) => a.localeCompare(b));
@@ -259,7 +259,10 @@ export function Wall() {
       />
     )),
     ...scenes.map((s) => <SceneTile key={s.entity_id} scene={s} size={cell} />),
-    ...devices.map((d) => <DeviceTile key={d.entity_id} entity={d} size={cell} onLongPress={() => setDetail(d.entity_id)} />),
+    // The alarm has its own tile.
+    ...devices
+      .filter((d) => domainOf(d) !== 'alarm_control_panel')
+      .map((d) => <DeviceTile key={d.entity_id} entity={d} size={cell} onLongPress={() => setDetail(d.entity_id)} />),
   ];
   // As many tiles as fill the two rows beside the weather (the thermostat is two wide).
   let room = (cols - 2) * 2;
