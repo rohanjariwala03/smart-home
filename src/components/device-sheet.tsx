@@ -1,10 +1,11 @@
 import Slider from '@react-native-community/slider';
 import type { HassEntity } from 'home-assistant-js-websocket';
-import { ActionSheetIOS, Button, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActionSheetIOS, Alert, Button, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AlertRows } from '@/components/announce-settings';
 import { useRemoveDevice } from '@/components/remove-devices';
 import { Chip } from '@/components/chip';
+import { barrierState, openOrShut } from '@/components/device-tile';
 import { ActivityCard, AwayCard, FollowCard, IconCard, NameRoomCard, RenameButton, TimerCard } from '@/components/device-extras';
 import { ScheduleCard } from '@/components/schedule-card';
 import { Thermostat } from '@/components/thermostat';
@@ -97,6 +98,10 @@ export function DeviceSheet({ entity, onClose }: { entity: HassEntity; onClose: 
             <VacuumControls entity={entity} />
           ) : domain === 'media_player' ? (
             <MediaControls entity={entity} />
+          ) : domain === 'cover' ? (
+            <CoverControls entity={entity} />
+          ) : domain === 'lock' ? (
+            <LockControls entity={entity} />
           ) : domain === 'climate' ? (
             <Thermostat entity={entity} wide={wide} />
           ) : domain === 'alarm_control_panel' ? (
@@ -205,6 +210,85 @@ function LightControls({ entity }: { entity: HassEntity }) {
         </Card>
       )}
     </>
+  );
+}
+
+// CoverEntityFeature and LockEntityFeature bits.
+const COVER_OPEN = 1;
+const COVER_CLOSE = 2;
+const COVER_POSITION = 4;
+const COVER_STOP = 8;
+const COVER_TILT = 128;
+const LOCK_OPEN = 1;
+
+/** Blinds, shutters, garage doors and gates: open, stop, close, and the position or slat angle if it has one. */
+function CoverControls({ entity }: { entity: HassEntity }) {
+  const { call } = useHA();
+  const a = entity.attributes;
+  const f: number = a.supported_features ?? 0;
+  const cover = (service: string, data?: object) => call('cover', service, { entity_id: entity.entity_id, ...data });
+  const basic = !(f & (COVER_OPEN | COVER_CLOSE)); // a cover that lists no features still opens and closes
+
+  return (
+    <Card dim={unavailable(entity)}>
+      <ThemedText>{barrierState(entity)}</ThemedText>
+      <View style={styles.wrap}>
+        {basic || f & COVER_OPEN ? <Chip icon="arrow.up" label="Open" onPress={() => openOrShut(entity, true, call)} /> : null}
+        {f & COVER_STOP ? <Chip icon="stop.fill" label="Stop" onPress={() => cover('stop_cover')} /> : null}
+        {basic || f & COVER_CLOSE ? <Chip icon="arrow.down" label="Close" onPress={() => openOrShut(entity, false, call)} /> : null}
+      </View>
+      {f & COVER_POSITION && a.current_position != null ? (
+        <View style={styles.section}>
+          <ThemedText type="small" themeColor="textSecondary">Open {a.current_position}%</ThemedText>
+          <Slider
+            minimumValue={0}
+            maximumValue={100}
+            step={1}
+            value={a.current_position}
+            onSlidingComplete={(position) => cover('set_cover_position', { position: Math.round(position) })}
+          />
+        </View>
+      ) : null}
+      {f & COVER_TILT && a.current_tilt_position != null ? (
+        <View style={styles.section}>
+          <ThemedText type="small" themeColor="textSecondary">Slats {a.current_tilt_position}%</ThemedText>
+          <Slider
+            minimumValue={0}
+            maximumValue={100}
+            step={1}
+            value={a.current_tilt_position}
+            onSlidingComplete={(tilt) => cover('set_cover_tilt_position', { tilt_position: Math.round(tilt) })}
+          />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+/** A lock: lock, unlock (asks first), and open the latch if the lock can. */
+function LockControls({ entity }: { entity: HassEntity }) {
+  const { call } = useHA();
+  const f: number = entity.attributes.supported_features ?? 0;
+  const openLatch = () =>
+    Alert.alert(`Open ${name(entity)}?`, 'This unlocks it and releases the latch.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Open', onPress: () => call('lock', 'open', { entity_id: entity.entity_id }) },
+    ]);
+
+  return (
+    <Card dim={unavailable(entity)}>
+      <ThemedText>{barrierState(entity)}</ThemedText>
+      {entity.state === 'jammed' && (
+        <ThemedText type="small" themeColor="textSecondary">
+          The lock says it&apos;s jammed. Check the door is shut properly, then lock it again.
+        </ThemedText>
+      )}
+      <View style={styles.wrap}>
+        <Chip icon="lock.fill" label="Lock" selected={entity.state === 'locked'} onPress={() => openOrShut(entity, false, call)} />
+        <Chip icon="lock.open.fill" label="Unlock" selected={entity.state === 'unlocked'} onPress={() => openOrShut(entity, true, call)} />
+        {f & LOCK_OPEN ? <Chip icon="door.left.hand.open" label="Open" onPress={openLatch} /> : null}
+      </View>
+    </Card>
   );
 }
 

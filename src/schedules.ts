@@ -23,6 +23,9 @@ export type SavedSchedule = Schedule & { id: string; automation: string; enabled
 
 const PREFIX = 'smarthome_';
 
+// What "on" is for auto-off: a garage door auto-closes once it's been open, a lock auto-locks once it's been unlocked.
+const OPEN_STATE: Record<string, string> = { cover: 'open', lock: 'unlocked' };
+
 export function toConfig(s: Schedule, alias: string) {
   const w = s.when;
   return {
@@ -31,7 +34,7 @@ export function toConfig(s: Schedule, alias: string) {
     triggers: [
       'at' in w ? { trigger: 'time', at: w.at }
       : 'sun' in w ? { trigger: 'sun', event: w.sun }
-      : { trigger: 'state', entity_id: s.target, to: 'on', for: { minutes: w.onFor } },
+      : { trigger: 'state', entity_id: s.target, to: OPEN_STATE[s.target.split('.')[0]] ?? 'on', for: { minutes: w.onFor } },
     ],
     conditions: s.days.length && s.days.length < 7 ? [{ condition: 'time', weekday: s.days }] : [],
     actions: [{ action: s.service, target: { entity_id: s.target } }],
@@ -60,12 +63,17 @@ const ACTIONS: Record<string, string> = {
   return_to_base: 'Dock',
   alarm_arm_away: 'Arm',
   alarm_disarm: 'Disarm',
+  open_cover: 'Open',
+  close_cover: 'Close',
+  lock: 'Lock',
+  unlock: 'Unlock',
 };
+const AUTO_TITLE: Record<string, string> = { close_cover: 'Auto-close', lock: 'Auto-lock' };
 
 export function describe(s: Schedule) {
   const action = ACTIONS[s.service.split('.')[1]] ?? s.service;
   const w = s.when;
-  if ('onFor' in w) return { title: `Auto-off after ${duration(w.onFor)}`, days: '' };
+  if ('onFor' in w) return { title: `${AUTO_TITLE[s.service.split('.')[1]] ?? 'Auto-off'} after ${duration(w.onFor)}`, days: '' };
   const when = 'sun' in w ? `at ${w.sun}` : `at ${clock(w.at)}`;
   const d = s.days.join();
   const days =

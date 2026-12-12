@@ -59,6 +59,9 @@ const SPECS: Spec[] = [
   ['weather.home', 'partlycloudy', null, { friendly_name: 'Home', temperature: 4, temperature_unit: '°C', humidity: 68, wind_speed: 12, wind_speed_unit: 'km/h', wind_bearing: 225 }],
   ['camera.front_door', 'idle', 'Front Door', { friendly_name: 'Front Door', snapshot_of: 'demo_front_door', entity_picture: still('1790465221331-c1fa6f9c64fb') }],
   ['camera.living_room', 'idle', 'Living Room', { friendly_name: 'Living Room', snapshot_of: 'demo_living_room', entity_picture: still('1671966550483-bed07f4c93b4') }],
+  ['cover.living_room_blinds', 'open', 'Living Room', { friendly_name: 'Living Room Blinds', device_class: 'blind', current_position: 100, supported_features: 15 }],
+  ['cover.garage_door', 'closed', 'Garage', { friendly_name: 'Garage Door', device_class: 'garage', supported_features: 11 }],
+  ['lock.front_door', 'locked', 'Front Door', { friendly_name: 'Front Door Lock', supported_features: 0 }],
   ['binary_sensor.front_door_motion', 'off', 'Front Door', { friendly_name: 'Front Door Motion', device_class: 'motion' }],
   ['scene.movie_night', '', null, { friendly_name: 'Movie Night' }],
   ['scene.good_morning', '', null, { friendly_name: 'Good Morning' }],
@@ -77,6 +80,8 @@ export const DEMO_FAVOURITES = [
   'media_player.living_room_tv',
   'fan.bedroom_fan',
   'switch.coffee_maker',
+  'lock.front_door',
+  'cover.garage_door',
 ];
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown>, at: string): HassEntity => ({
@@ -118,8 +123,10 @@ const SCENES: Record<string, [string, string, Record<string, unknown>?][]> = {
     ['light.floor_lamp', 'on', { brightness: 60, color_mode: 'brightness' }],
     ['light.tv_backlight', 'on', { brightness: 140, hs_color: [265, 80], rgb_color: [140, 60, 255] }],
     ['media_player.living_room_tv', 'playing'],
+    ['cover.living_room_blinds', 'closed', { current_position: 0 }],
   ],
   'scene.good_morning': [
+    ['cover.living_room_blinds', 'open', { current_position: 100 }],
     ['light.ceiling_lights', 'on', { brightness: 255, color_mode: 'brightness' }],
     ['light.kitchen_pendants', 'on', { brightness: 255, color_mode: 'brightness' }],
     ['switch.coffee_maker', 'on'],
@@ -132,6 +139,8 @@ const SCENES: Record<string, [string, string, Record<string, unknown>?][]> = {
     ['media_player.living_room_tv', 'off'],
     ['light.bedroom_lamp', 'on', { brightness: 50, color_mode: 'brightness' }],
     ['fan.bedroom_fan', 'on', { percentage: 50 }],
+    ['lock.front_door', 'locked'],
+    ['cover.garage_door', 'closed'],
   ],
 };
 
@@ -167,6 +176,13 @@ export function demoCall(entities: HassEntities, domain: string, service: string
     if (!e) continue;
     const isOn = !['off', 'docked', 'idle', 'standby'].includes(e.state);
     const kind = id.split('.')[0];
+    if (kind === 'cover' || kind === 'lock') {
+      const pos = service === 'set_cover_position' ? Number(data.position) : service === 'open_cover' ? 100 : service === 'close_cover' ? 0 : undefined;
+      if (pos != null) set(id, pos > 0 ? 'open' : 'closed', 'current_position' in e.attributes ? { current_position: pos } : {});
+      else if (service === 'lock') set(id, 'locked');
+      else if (service === 'unlock' || service === 'open') set(id, 'unlocked');
+      continue;
+    }
     const onState = kind === 'media_player' ? 'playing' : 'on';
     if (service === 'turn_off' || (service === 'toggle' && isOn)) {
       set(id, 'off', kind === 'fan' ? { percentage: 0 } : {});
