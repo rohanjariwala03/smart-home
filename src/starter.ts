@@ -10,7 +10,7 @@ import { camerasOf, isEcho, scenesOf, unavailable, type Device } from '@/ha';
  */
 export function starterFavourites(entities: HassEntities, registry: Record<string, Device>, areas: Record<string, string>) {
   const ok = <T extends { entity_id: string }>(list: T[]) => list.filter((e) => !unavailable(entities[e.entity_id]));
-  const cameras = ok(camerasOf(entities)).slice(0, 4);
+  const cameras = ok(camerasOf(entities, registry)).slice(0, 4);
   const scenes = ok(scenesOf(entities).filter((e) => domainOf(e) === 'scene'));
   const devices = ok(allDevices(entities, registry));
   const door = (e: (typeof devices)[number]) =>
