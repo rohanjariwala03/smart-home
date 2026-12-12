@@ -98,7 +98,7 @@ export function DeviceSheet({ entity, onClose }: { entity: HassEntity; onClose: 
             <VacuumControls entity={entity} />
           ) : domain === 'media_player' ? (
             <MediaControls entity={entity} />
-          ) : domain === 'cover' ? (
+          ) : domain === 'cover' || domain === 'valve' ? (
             <CoverControls entity={entity} />
           ) : domain === 'lock' ? (
             <LockControls entity={entity} />
@@ -216,7 +216,9 @@ function CoverControls({ entity }: { entity: HassEntity }) {
   const { call } = useHA();
   const a = entity.attributes;
   const f: number = a.supported_features ?? 0;
-  const cover = (service: string, data?: object) => call('cover', service, { entity_id: entity.entity_id, ...data });
+  // A valve has the same features and services (open_valve, stop_valve, set_valve_position); it has no tilt.
+  const domain = entity.entity_id.split('.')[0];
+  const cover = (service: string, data?: object) => call(domain, service.replace('cover', domain), { entity_id: entity.entity_id, ...data });
   const basic = !(f & (COVER_OPEN | COVER_CLOSE)); // a cover that lists no features still opens and closes
 
   return (
@@ -269,10 +271,15 @@ function AlarmControls({ entity }: { entity: HassEntity }) {
             icon="lock.shield.fill"
             label={label}
             selected={entity.state === service.replace('alarm_arm_', 'armed_')}
-            onPress={() => armOrDisarm(entity, service, call)}
+            onPress={() => entity.state !== service.replace('alarm_arm_', 'armed_') && void armOrDisarm(entity, service, call)}
           />
         ))}
-        <Chip icon="shield" label="Disarm" selected={entity.state === 'disarmed'} onPress={() => armOrDisarm(entity, 'alarm_disarm', call)} />
+        <Chip
+          icon="shield"
+          label="Disarm"
+          selected={entity.state === 'disarmed'}
+          onPress={() => entity.state !== 'disarmed' && void armOrDisarm(entity, 'alarm_disarm', call)}
+        />
       </View>
     </Card>
   );

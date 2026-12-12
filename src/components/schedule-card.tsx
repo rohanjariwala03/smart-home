@@ -31,6 +31,8 @@ const actionsFor = (domain: string): [string, string][] =>
       ? [['alarm_control_panel.alarm_arm_away', 'Arm'], ['alarm_control_panel.alarm_disarm', 'Disarm']]
       : domain === 'cover'
         ? [['cover.open_cover', 'Open'], ['cover.close_cover', 'Close']]
+        : domain === 'valve'
+          ? [['valve.open_valve', 'Open'], ['valve.close_valve', 'Close']]
         : domain === 'lock'
           ? [['lock.lock', 'Lock'], ['lock.unlock', 'Unlock']]
           : [[`${domain}.turn_on`, 'On'], [`${domain}.turn_off`, 'Off']];
@@ -39,6 +41,7 @@ const actionsFor = (domain: string): [string, string][] =>
 const AUTO: Record<string, { title: string; service: string; hint: string }> = {
   cover: { title: 'Auto-close', service: 'cover.close_cover', hint: 'Closes by itself this long after it’s opened, however it was opened.' },
   lock: { title: 'Auto-lock', service: 'lock.lock', hint: 'Locks by itself this long after it’s unlocked, however it was unlocked.' },
+  valve: { title: 'Auto-close', service: 'valve.close_valve', hint: 'Closes by itself this long after it’s opened, however it was opened.' },
 };
 
 export function ScheduleCard({ entity }: { entity: HassEntity }) {

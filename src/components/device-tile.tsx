@@ -173,40 +173,46 @@ export const ALARM_STATE: Record<string, string> = {
 
 /**
  * Arm or disarm (`service`, e.g. alarm_arm_away or alarm_disarm), asking for the code when the panel has one (for
- * arming only if it needs it), and asking first before disarming one without a code.
+ * arming only if it needs it), and asking first before disarming one without a code (unless `confirm` is false).
+ * Resolves whether it was done: false when cancelled or refused, so a switch can flip back.
  */
 export function armOrDisarm(
   entity: HassEntity,
   service: string,
   call: (domain: string, service: string, data: object) => Promise<boolean>,
   confirm = true,
-) {
+): Promise<boolean> {
   const a = entity.attributes;
   const disarm = service === 'alarm_disarm';
   const label = disarm ? 'Disarm' : `Arm ${ARM_MODES.find(([, s]) => s === service)?.[2].toLowerCase() ?? ''}`.trim();
   const send = (code?: string) =>
     call('alarm_control_panel', service, { entity_id: entity.entity_id, ...(code ? { code } : {}) }).then((ok) => {
       if (ok) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      return ok;
     });
   if (a.code_format && (disarm || a.code_arm_required !== false))
-    return Alert.prompt(`${label} ${name(entity)}`, 'Enter the alarm code.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: label, onPress: (code?: string) => void (code && send(code)) },
-    ], 'secure-text', '', a.code_format === 'number' ? 'number-pad' : 'default');
-  if (!disarm || !confirm) return void send();
-  Alert.alert(`Disarm ${name(entity)}?`, undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Disarm', onPress: () => void send() },
-  ]);
+    return new Promise((done) =>
+      Alert.prompt(`${label} ${name(entity)}`, 'Enter the alarm code.', [
+        { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+        { text: label, onPress: (code?: string) => (code ? send(code).then(done) : done(false)) },
+      ], 'secure-text', '', a.code_format === 'number' ? 'number-pad' : 'default'),
+    );
+  if (!disarm || !confirm) return send();
+  return new Promise((done) =>
+    Alert.alert(`Disarm ${name(entity)}?`, undefined, [
+      { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+      { text: 'Disarm', onPress: () => void send().then(done) },
+    ]),
+  );
 }
 
 /** A tap on an alarm: disarm it if it's on (or going off), else choose how to arm it (or just arm, with one way). */
-export function alarmTap(entity: HassEntity, call: (domain: string, service: string, data: object) => Promise<boolean>) {
-  if (entity.state !== 'disarmed') return armOrDisarm(entity, 'alarm_disarm', call);
+export function alarmTap(entity: HassEntity, call: (domain: string, service: string, data: object) => Promise<boolean>, confirm = true) {
+  if (entity.state !== 'disarmed') return void armOrDisarm(entity, 'alarm_disarm', call, confirm);
   const modes = armModes(entity);
-  if (modes.length === 1) return armOrDisarm(entity, modes[0][1], call);
+  if (modes.length === 1) return void armOrDisarm(entity, modes[0][1], call);
   Alert.alert(`Arm ${name(entity)}`, undefined, [
-    ...modes.map(([, service, label]) => ({ text: label, onPress: () => armOrDisarm(entity, service, call) })),
+    ...modes.map(([, service, label]) => ({ text: label, onPress: () => void armOrDisarm(entity, service, call) })),
     { text: 'Cancel', style: 'cancel' as const },
   ]);
 }
@@ -222,8 +228,8 @@ export const allDevices = (entities: HassEntities, registry: Record<string, Devi
   [
     ...switchables(entities, registry),
     ...byDomain(entities, 'vacuum', 'climate', 'cover', 'lock', 'valve'),
-    // Blink's sync modules arm from the Cameras tab.
-    ...byDomain(entities, 'alarm_control_panel').filter((e) => registry[e.entity_id]?.manufacturer !== 'Blink'),
+    // Blink's sync modules arm from the Cameras tab (so none until the registry says which those are).
+    ...byDomain(entities, 'alarm_control_panel').filter((e) => registry[e.entity_id] && registry[e.entity_id].manufacturer !== 'Blink'),
     ...players(entities, registry),
   ].sort((a, b) =>
     name(a).localeCompare(name(b)),

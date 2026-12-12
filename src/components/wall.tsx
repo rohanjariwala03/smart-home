@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { removeAutomation, setSnapshots, SNAPSHOTS_ID, useAutomation } from '@/automations';
 import { degrees, roomReadings } from '@/climate';
-import { active as isActive, alarmTap, allDevices, allOff, domainOf, ICONS, useDevice } from '@/components/device-tile';
+import { active as isActive, ALARM_STATE, alarmTap, allDevices, allOff, domainOf, ICONS, useDevice } from '@/components/device-tile';
 import { Chip } from '@/components/chip';
 import { DeviceSheet } from '@/components/device-sheet';
 import { HalloweenBoard, useHalloweenBoard } from '@/components/halloween';
@@ -858,9 +858,9 @@ function Pill({ icon, label, on, onPress }: { icon: SFSymbol; label: string; on:
 function SecurityTile({ alarm, size }: { alarm: HassEntity; size: number }) {
   const { call } = useHA();
   const off = unavailable(alarm);
-  const armed = alarm.state.startsWith('arm'); // 'arming' too, so it doesn't flick back
-  const status = off ? 'Unavailable' : alarm.state === 'arming' ? 'Arming…' : armed ? 'Armed' : 'Disarmed';
-  const flip = () => alarmTap(alarm, call);
+  const armed = alarm.state !== 'disarmed'; // arming, armed, pending and going off: a tap disarms
+  const status = off ? 'Unavailable' : (ALARM_STATE[alarm.state] ?? alarm.state);
+  const flip = () => alarmTap(alarm, call, false); // one tap on the wall, as before (a code is still asked for)
   return (
     <Glass width={size} on={armed} center label={`${name(alarm)}, ${status}`} hint={armed ? 'Disarms' : 'Arms'} onPress={off ? undefined : flip}>
       <SymbolView name={armed ? 'lock.shield.fill' : 'shield'} size={size * 0.2} tintColor={armed ? '#1c1c1e' : off ? '#ffffff55' : '#fff'} />
