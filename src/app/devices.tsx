@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { SymbolView } from 'expo-symbols';
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { degrees, roomReadings } from '@/climate';
 import { AddDeviceSheet } from '@/components/add-device';
@@ -13,7 +13,8 @@ import { SceneList } from '@/components/scene-list';
 import { Card, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useHA } from '@/ha';
+import { useTheme } from '@/hooks/use-theme';
+import { name, useHA } from '@/ha';
 import { useDiscovered } from '@/setup';
 
 const OTHER = 'Other';
@@ -31,14 +32,19 @@ export default function DevicesScreen() {
   const scroll = useRef<ScrollView>(null);
   const tops = useRef<Record<string, number>>({});
 
+  const theme = useTheme();
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
   const devices = allDevices(entities, registry);
   const on = devices.filter(active);
+  // Search matches a device's name or its room's.
+  const shown = q ? devices.filter((e) => `${name(e)} ${areas[e.entity_id] ?? ''}`.toLowerCase().includes(q)) : devices;
 
   const rooms: Record<string, HassEntity[]> = {};
-  for (const e of devices) (rooms[areas[e.entity_id] ?? OTHER] ??= []).push(e);
+  for (const e of shown) (rooms[areas[e.entity_id] ?? OTHER] ??= []).push(e);
   // A room with only sensors in it (an Ecobee room sensor) still gets its header, for the temperature.
   const readings = roomReadings(entities, registry, areas);
-  for (const [room, r] of Object.entries(readings)) if (r.temperature !== undefined) rooms[room] ??= [];
+  if (!q) for (const [room, r] of Object.entries(readings)) if (r.temperature !== undefined) rooms[room] ??= [];
   const roomNames = Object.keys(rooms).sort((a, b) => (a === OTHER ? 1 : b === OTHER ? -1 : a.localeCompare(b)));
   const loading = !devices.length && ['loading', 'connecting', 'disconnected'].includes(status);
 
@@ -69,7 +75,23 @@ export default function DevicesScreen() {
         </Card>
       )}
 
-      {roomNames.length > 2 && (
+      {devices.length > 12 && (
+        <TextInput
+          style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+          value={query}
+          onChangeText={setQuery}
+          placeholder={`Search ${devices.length} devices or rooms`}
+          placeholderTextColor={theme.textSecondary}
+          clearButtonMode="while-editing"
+          autoCorrect={false}
+          returnKeyType="search"
+          accessibilityLabel="Search devices"
+        />
+      )}
+
+      {q && !shown.length && <ThemedText themeColor="textSecondary">Nothing called “{query.trim()}”.</ThemedText>}
+
+      {!q && roomNames.length > 2 && (
         // Jump to a room: the list gets long.
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rooms}>
           {roomNames.map((room) => (
@@ -134,4 +156,5 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   rooms: { gap: Spacing.two },
   hint: { textAlign: 'center' },
+  search: { borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 17 },
 });
