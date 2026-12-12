@@ -89,7 +89,7 @@ export default function DevicesScreen() {
         />
       )}
 
-      {q && !shown.length && <ThemedText themeColor="textSecondary">Nothing called “{query.trim()}”.</ThemedText>}
+      {!!q && !shown.length && <ThemedText themeColor="textSecondary">Nothing called “{query.trim()}”.</ThemedText>}
 
       {!q && roomNames.length > 2 && (
         // Jump to a room: the list gets long.
