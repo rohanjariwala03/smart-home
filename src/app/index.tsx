@@ -8,6 +8,7 @@ import { active, allDevices, domainOf, GAP, ICONS, Placeholders, Tile, tileWidth
 import { DeviceSheet } from '@/components/device-sheet';
 import { FavouritesSheet } from '@/components/favourites-sheet';
 import { HalloweenCard, halloweenSeason } from '@/components/halloween';
+import { RightNow } from '@/components/right-now';
 import { Card, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThermostatCard } from '@/components/thermostat';
@@ -51,6 +52,7 @@ function HomeScreen() {
       {thermostat && <ThermostatCard entity={thermostat} onPress={() => setDetail(thermostat.entity_id)} />}
       <WeatherCard />
       {halloweenSeason() && <HalloweenCard />}
+      <RightNow skip={favourites} />
 
       {favourites && pinned.length === 0 && !loading && (
         <Card>

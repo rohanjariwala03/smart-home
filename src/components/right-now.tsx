@@ -1,0 +1,103 @@
+import * as Haptics from 'expo-haptics';
+import type { SFSymbol } from 'expo-symbols';
+import type { HassEntity } from 'home-assistant-js-websocket';
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Chip } from '@/components/chip';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { byDomain, name, scenesOf, unavailable, useHA } from '@/ha';
+import { runScene } from '@/scenes';
+
+export type Part = 'morning' | 'day' | 'evening' | 'night';
+
+export const partOf = (hour: number): Part =>
+  hour < 5 ? 'night' : hour < 11 ? 'morning' : hour < 17 ? 'day' : hour < 22 ? 'evening' : 'night';
+
+// Scenes whose names fit the time of day ("Good Morning" before 11, "Movie Night" in the evening, "Bedtime" at night).
+const WORDS: Record<Part, RegExp> = {
+  morning: /morning|wake|sunrise|breakfast|rise/i,
+  day: /\bday\b|daytime|work|focus|lunch/i,
+  evening: /evening|movie|dinner|relax|cos[yi]|sunset|tv|film/i,
+  night: /night|bed|sleep|good ?night/i,
+};
+
+const DOORS = ['garage', 'gate', 'door'];
+
+export type Suggestion = { key: string; icon: SFSymbol; label: string; run: () => Promise<unknown> | void };
+
+/**
+ * What's worth a tap right now, from the time of day and the state of the house: close a garage door left open (any
+ * time), lock up and close the blinds in the evening, the scenes that fit the hour, lights off at night, blinds open in
+ * the morning. Nothing to set up; `skip` leaves out scenes already on screen.
+ */
+export function useRightNow(skip: string[] = []): Suggestion[] {
+  const { conn, call, entities } = useHA();
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const t = setInterval(() => setHour(new Date().getHours()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const part = partOf(hour);
+  const ok = (list: HassEntity[]) => list.filter((e) => !unavailable(e));
+  const covers = ok(byDomain(entities, 'cover'));
+  const doors = covers.filter((e) => DOORS.includes(e.attributes.device_class ?? '') && ['open', 'opening'].includes(e.state));
+  const blinds = covers.filter((e) => !DOORS.includes(e.attributes.device_class ?? ''));
+  const openBlinds = blinds.filter((e) => e.state === 'open');
+  const closedBlinds = blinds.filter((e) => e.state === 'closed');
+  const unlocked = ok(byDomain(entities, 'lock')).filter((e) => e.state === 'unlocked');
+  const lightsOn = ok(byDomain(entities, 'light')).filter((e) => e.state === 'on');
+  const scenes = scenesOf(entities).filter((e) => !skip.includes(e.entity_id) && WORDS[part].test(name(e))).slice(0, 2);
+
+  const send = (domain: string, service: string, ids: string[]) => () =>
+    call(domain, service, { entity_id: ids }).then((ok) => {
+      if (ok) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    });
+  const several = (list: HassEntity[], one: string, many: string) => (list.length === 1 ? `${one} ${name(list[0])}` : many);
+  const late = part === 'evening' || part === 'night';
+
+  return [
+    ...doors.map((e) => ({ key: e.entity_id, icon: 'door.garage.closed' as SFSymbol, label: `Close ${name(e)}`, run: send('cover', 'close_cover', [e.entity_id]) })),
+    ...(late ? unlocked.map((e) => ({ key: e.entity_id, icon: 'lock.fill' as SFSymbol, label: `Lock ${name(e)}`, run: send('lock', 'lock', [e.entity_id]) })) : []),
+    ...scenes.map((e) => ({
+      key: e.entity_id,
+      icon: 'sparkles' as SFSymbol,
+      label: name(e),
+      run: () => runScene(conn, call, e.entity_id).catch((err) => Alert.alert('Scene failed', err?.message ?? String(err))),
+    })),
+    ...(late && openBlinds.length
+      ? [{ key: 'blinds-close', icon: 'blinds.horizontal.closed' as SFSymbol, label: several(openBlinds, 'Close', `Close ${openBlinds.length} blinds`), run: send('cover', 'close_cover', openBlinds.map((e) => e.entity_id)) }]
+      : []),
+    ...(part === 'morning' && closedBlinds.length
+      ? [{ key: 'blinds-open', icon: 'blinds.horizontal.open' as SFSymbol, label: several(closedBlinds, 'Open', `Open ${closedBlinds.length} blinds`), run: send('cover', 'open_cover', closedBlinds.map((e) => e.entity_id)) }]
+      : []),
+    ...(part === 'night' && lightsOn.length
+      ? [{ key: 'lights-off', icon: 'lightbulb.slash' as SFSymbol, label: lightsOn.length === 1 ? `Turn off ${name(lightsOn[0])}` : `Turn off ${lightsOn.length} lights`, run: send('light', 'turn_off', lightsOn.map((e) => e.entity_id)) }]
+      : []),
+  ];
+}
+
+/** A row of what's worth a tap right now; nothing when there's nothing to suggest. */
+export function RightNow({ skip }: { skip?: string[] }) {
+  const items = useRightNow(skip);
+  if (!items.length) return null;
+  return (
+    <View style={styles.section}>
+      <ThemedText type="small" themeColor="textSecondary">
+        Right now
+      </ThemedText>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {items.map((s) => (
+          <Chip key={s.key} icon={s.icon} label={s.label} onPress={() => void s.run()} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: Spacing.one },
+  row: { gap: Spacing.two },
+});
