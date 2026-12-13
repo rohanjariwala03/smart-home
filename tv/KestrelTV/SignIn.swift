@@ -39,7 +39,7 @@ struct SignIn: View {
 
       Button("No Home Assistant? Try a demo home") { home.tryDemo() }
 
-      Text("The easy way to get a token: on your iPhone open Kestrel › Settings › Apple TV › Copy a token for Apple TV, then select the token field here and paste it with the keyboard that appears on your iPhone. Or create one in Home Assistant under your profile › Security › Long-lived access tokens.")
+      Text("To get a token, on your iPhone open Kestrel › Settings › Apple TV › Copy a token for Apple TV. Then select the token field and paste with the iPhone keyboard.")
         .font(.callout)
         .foregroundStyle(.secondary)
     }
