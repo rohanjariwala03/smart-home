@@ -103,7 +103,7 @@ private struct Header: View {
         if let w = home.list("weather").first, let t = w.attributes["temperature"]?.number {
           VStack(alignment: .trailing) {
             Text("\(Int(t.rounded()))°").font(.system(size: 80, weight: .light))
-            Text(w.state.replacingOccurrences(of: "-", with: " ").capitalized).foregroundStyle(.secondary)
+            Text(w.state.replacingOccurrences(of: "partlycloudy", with: "partly cloudy").replacingOccurrences(of: "-", with: " ").capitalized).foregroundStyle(.secondary)
           }
         }
         if let c = home.list("climate").first, let t = c.attributes["current_temperature"]?.number {
@@ -169,6 +169,7 @@ private struct Snapshot: View {
         // The current entity each time: its entity_picture token changes every few minutes.
         if let u = home.picture(home.entities[camera.id] ?? camera, tick: tick), let (data, _) = try? await URLSession.shared.data(from: u), let img = UIImage(data: data) {
           image = img
+          if home.demo { break }  // demo pictures don't change
         }
         tick += 1
         try? await Task.sleep(for: .seconds(every))

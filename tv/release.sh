@@ -4,7 +4,7 @@
 # Pass --no-upload to stop after making the .ipa in tv/build.
 set -e
 cd "$(dirname "$0")"
-TEAM=${APPLE_TEAM_ID:-$(sed -n 's/^APPLE_TEAM_ID=//p' ../.env.local 2>/dev/null)}
+TEAM=${APPLE_TEAM_ID:-$(sed -n 's/^\(export \)\{0,1\}APPLE_TEAM_ID=//p' ../.env.local 2>/dev/null | tr -d "\"'\r" | head -n1)}
 [ -n "$TEAM" ] || { echo "Set APPLE_TEAM_ID (or add it to .env.local)"; exit 1; }
 DEST=upload; [ "$1" = "--no-upload" ] && DEST=export
 

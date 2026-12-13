@@ -80,14 +80,20 @@ struct Event: Decodable, Identifiable {
     Keychain.set("token", nil)
     token = ""
     entities = [:]
+    events = []
+    error = nil
   }
 
   /// Polls while the dashboard is on screen.
   // ponytail: polling /api/states every 5 s; subscribe over the websocket if big homes make it slow.
   func run() async {
     if demo {
-      entities = Demo.entities
-      events = Demo.events
+      // Only the first time: the dashboard's task restarts after a camera is shown full screen, and taps should stick.
+      if entities.isEmpty {
+        entities = Demo.entities
+        events = Demo.events
+      }
+      error = nil
       return
     }
     var eventsLoaded = Date.distantPast

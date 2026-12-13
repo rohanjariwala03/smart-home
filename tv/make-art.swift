@@ -1,10 +1,10 @@
 // Draws the tvOS icon layers and Top Shelf images from the Kestrel app icon.
-// usage: swift tv/make-art.swift assets/images/icon.png <outdir>, then copy the PNGs into Assets.xcassets
+// usage, from the repo root: swift tv/make-art.swift  (writes straight into the asset catalog)
 import AppKit
 
 // Lifts the bird off the 1024 px app icon: alpha from how far each pixel's red is from the background's.
 let bird: NSImage = {
-  let src = NSImage(contentsOfFile: CommandLine.arguments[1])!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+  let src = NSImage(contentsOfFile: "assets/images/icon.png")!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
   let w = src.width, h = src.height
   var px = [UInt8](repeating: 0, count: w * h * 4)
   let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
@@ -16,7 +16,7 @@ let bird: NSImage = {
   }
   return NSImage(cgImage: ctx.makeImage()!, size: NSSize(width: w, height: h))
 }()
-let out = CommandLine.arguments[2]
+let out = "tv/KestrelTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets"
 // The bird's box inside the 1024 px icon, y up.
 let crop = NSRect(x: 160, y: 262, width: 702, height: 500)  // in image points, y up
 
@@ -40,11 +40,13 @@ func drawBird(height: CGFloat, centre: CGPoint) {
   bird.draw(in: NSRect(x: centre.x - w / 2, y: centre.y - height / 2, width: w, height: height), from: crop, operation: .sourceOver, fraction: 1)
 }
 
-func icon(_ suffix: String, _ w: Int, _ h: Int) {
-  png("back\(suffix).png", w, h) { background($0) }
-  png("front\(suffix).png", w, h) { r in drawBird(height: r.height * 0.5, centre: CGPoint(x: r.midX, y: r.midY)) }
+func icon(_ stack: String, _ scale: String, _ w: Int, _ h: Int) {
+  png("\(stack).imagestack/Back.imagestacklayer/Content.imageset/back\(scale).png", w, h) { background($0) }
+  png("\(stack).imagestack/Front.imagestacklayer/Content.imageset/front\(scale).png", w, h) { r in
+    drawBird(height: r.height * 0.5, centre: CGPoint(x: r.midX, y: r.midY))
+  }
 }
-icon("", 400, 240); icon("@2x", 800, 480); icon("-store", 1280, 768)
+icon("App Icon", "", 400, 240); icon("App Icon", "@2x", 800, 480); icon("App Icon - App Store", "", 1280, 768)
 
 func shelf(_ name: String, _ w: Int, _ h: Int) {
   png(name, w, h) { r in
@@ -57,4 +59,5 @@ func shelf(_ name: String, _ w: Int, _ h: Int) {
     text.draw(at: CGPoint(x: r.midX - 170 * s, y: r.midY - size.height / 2))
   }
 }
-shelf("shelf.png", 1920, 720); shelf("shelf@2x.png", 3840, 1440); shelf("wide.png", 2320, 720); shelf("wide@2x.png", 4640, 1440)
+shelf("Top Shelf Image.imageset/shelf.png", 1920, 720); shelf("Top Shelf Image.imageset/shelf@2x.png", 3840, 1440)
+shelf("Top Shelf Image Wide.imageset/wide.png", 2320, 720); shelf("Top Shelf Image Wide.imageset/wide@2x.png", 4640, 1440)
