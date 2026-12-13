@@ -63,7 +63,7 @@ struct Dashboard: View {
           }
         }
 
-        Button("Sign out", role: .destructive) { home.signOut() }
+        Button(home.demo ? "Leave the demo" : "Sign out", role: .destructive) { home.signOut() }
       }
       .padding(80)
     }

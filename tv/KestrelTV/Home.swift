@@ -44,7 +44,14 @@ struct Event: Decodable, Identifiable {
   var entities: [String: Entity] = [:]
   var events: [Event] = []
   var error: String?
-  var signedIn: Bool { !url.isEmpty && !token.isEmpty }
+  /// The made-up home in Demo.swift instead of a Home Assistant.
+  private(set) var demo = UserDefaults.standard.bool(forKey: "demo")
+  var signedIn: Bool { demo || (!url.isEmpty && !token.isEmpty) }
+
+  func tryDemo() {
+    UserDefaults.standard.set(true, forKey: "demo")
+    demo = true
+  }
 
   func list(_ domains: String...) -> [Entity] {
     entities.values.filter { domains.contains($0.domain) && !$0.unavailable }.sorted { $0.name < $1.name }
@@ -68,6 +75,8 @@ struct Event: Decodable, Identifiable {
   }
 
   func signOut() {
+    UserDefaults.standard.removeObject(forKey: "demo")
+    demo = false
     Keychain.set("token", nil)
     token = ""
     entities = [:]
@@ -76,6 +85,11 @@ struct Event: Decodable, Identifiable {
   /// Polls while the dashboard is on screen.
   // ponytail: polling /api/states every 5 s; subscribe over the websocket if big homes make it slow.
   func run() async {
+    if demo {
+      entities = Demo.entities
+      events = Demo.events
+      return
+    }
     var eventsLoaded = Date.distantPast
     while !Task.isCancelled {
       do {
@@ -95,6 +109,10 @@ struct Event: Decodable, Identifiable {
   }
 
   func call(_ domain: String, _ service: String, _ entity: String) {
+    if demo {
+      entities[entity] = entities[entity].map { Demo.after(service, $0) }
+      return
+    }
     Task {
       do {
         _ = try await request("/api/services/\(domain)/\(service)", body: ["entity_id": entity])
@@ -110,6 +128,7 @@ struct Event: Decodable, Identifiable {
   /// A camera's latest picture; `entity_picture` carries its own access token, so a plain image request works.
   func picture(_ camera: Entity, tick: Int) -> URL? {
     guard let path = camera.attributes["entity_picture"]?.string else { return nil }
+    if demo { return URL(string: path) }
     return URL(string: url + path + "&t=\(tick)")
   }
 
@@ -196,6 +215,7 @@ enum Keychain {
 extension Home {
   /// The camera's HLS stream address from Home Assistant (`camera/stream` over the websocket), or nil if it has none.
   func stream(_ camera: Entity) async -> URL? {
+    if demo { return nil }
     guard var parts = URLComponents(string: url + "/api/websocket") else { return nil }
     parts.scheme = parts.scheme == "https" ? "wss" : "ws"
     guard let ws = parts.url else { return nil }
