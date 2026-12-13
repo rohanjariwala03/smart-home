@@ -3,17 +3,20 @@ import type { HassEntity } from 'home-assistant-js-websocket';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { HaLiveView } from '@/components/ha-live';
 import { LiveGrid } from '@/components/live-grid';
 import { LiveView } from '@/components/live-view';
 import { Spacing } from '@/constants/theme';
-import { byDomain, name, useHA } from '@/ha';
+import { camerasOf, name, useHA } from '@/ha';
 
-// Dashboard row of camera snapshots (all of them, or just `ids`). Tap one for live view; "All live" opens the grid.
+// Dashboard row of camera snapshots (all of them, or just `ids`). Tap one for live view; "All live" opens the grid of
+// Local Camera Vision's cameras. Other cameras play through Home Assistant's own stream.
 export function CameraStrip({ ids }: { ids?: string[] }) {
-  const { creds, entities } = useHA();
+  const { creds, entities, devices: registry } = useHA();
   const [watch, setWatch] = useState<HassEntity>();
   const [grid, setGrid] = useState(false);
-  const cameras = byDomain(entities, 'camera').filter((e) => e.attributes.snapshot_of && (!ids || ids.includes(e.entity_id)));
+  const cameras = camerasOf(entities, registry).filter((e) => !ids || ids.includes(e.entity_id));
+  const gridded = cameras.filter((e) => e.attributes.snapshot_of);
   if (!creds || !cameras.length) return null;
 
   const live = (slug: string) =>
@@ -45,7 +48,7 @@ export function CameraStrip({ ids }: { ids?: string[] }) {
             </Pressable>
           );
         })}
-        {cameras.length > 1 && (
+        {gridded.length > 1 && (
           <Pressable
             accessibilityRole="button"
             onPress={() => setGrid(true)}
@@ -56,7 +59,8 @@ export function CameraStrip({ ids }: { ids?: string[] }) {
         )}
       </ScrollView>
 
-      {watch && (
+      {watch && !watch.attributes.snapshot_of && <HaLiveView camera={watch} onClose={() => setWatch(undefined)} />}
+      {watch?.attributes.snapshot_of && (
         <LiveView
           creds={creds}
           slug={watch.attributes.snapshot_of}
@@ -68,7 +72,7 @@ export function CameraStrip({ ids }: { ids?: string[] }) {
       {grid && (
         <LiveGrid
           creds={creds}
-          cameras={cameras.map((e) => ({ slug: e.attributes.snapshot_of, name: name(e) }))}
+          cameras={gridded.map((e) => ({ slug: e.attributes.snapshot_of, name: name(e) }))}
           onClose={() => setGrid(false)}
         />
       )}

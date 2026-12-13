@@ -678,7 +678,7 @@ export type Watched = {
 };
 
 // The things people own and would notice going offline (not every helper sensor).
-const MAIN = ['light', 'switch', 'fan', 'vacuum', 'camera', 'alarm_control_panel', 'media_player', 'climate', 'cover', 'lock'];
+const MAIN = ['light', 'switch', 'fan', 'vacuum', 'camera', 'alarm_control_panel', 'media_player', 'climate', 'cover', 'lock', 'valve'];
 
 export const binaries = (entities: HassEntities, cls: string) =>
   byDomain(entities, 'binary_sensor').filter((e) => e.attributes.device_class === cls);
@@ -782,6 +782,46 @@ export function setHealthAlerts(creds: Creds, notify: string, w: Watched, skip: 
       },
     ],
     mode: 'queued',
+  });
+}
+
+// What counts as left open: a stalled garage door sits in 'opening'; a lock that unlatches reports 'open'.
+const OPEN: Record<string, string[]> = { cover: ['open', 'opening'], lock: ['unlocked', 'open', 'unlocking'] };
+export const leftOpenId = (entity: string) => `kestrel_left_open_${entity.replace('.', '_')}`;
+/**
+ * "Tell me when <entity> has been open (unlocked) for `minutes`": a time-sensitive push that opens its sheet.
+ * Not a state trigger with `for`: that only counts from the next change to open, and saving any automation or
+ * restarting Home Assistant drops its countdown. Instead it starts counting (from when the door last changed) when
+ * it opens, when Home Assistant starts and when automations reload, so a door that's already open is caught too.
+ */
+export function setLeftOpenAlert(creds: Creds, notify: string, entity: string, name: string, minutes: number) {
+  const domain = entity.split('.')[0];
+  const state = domain === 'lock' ? 'unlocked' : 'open';
+  const open = OPEN[domain] ?? ['open'];
+  const isOpen = `states('${entity}') in ${JSON.stringify(open)}`;
+  return rest(creds, 'POST', leftOpenId(entity), {
+    alias: `${name}: tell me when it's left ${state}`,
+    description: 'Created by the Kestrel app',
+    triggers: [
+      { trigger: 'state', entity_id: entity, to: open },
+      { trigger: 'homeassistant', event: 'start' },
+      { trigger: 'event', event_type: 'automation_reloaded' },
+    ],
+    conditions: [{ condition: 'state', entity_id: entity, state: open }],
+    actions: [
+      // Re-checked every minute (now()) and on every change: done once it's closed or has been open long enough.
+      { wait_template: `{{ not (${isOpen}) or now() - states['${entity}'].last_changed >= timedelta(minutes=${minutes}) }}` },
+      { condition: 'template', value_template: `{{ ${isOpen} }}` },
+      {
+        action: notify,
+        data: {
+          title: name,
+          message: `Still ${state} after ${minutes} minutes.`,
+          data: { group: 'left-open', url: `smarthome://devices?device=${entity}`, push: { 'interruption-level': 'time-sensitive' } },
+        },
+      },
+    ],
+    mode: 'restart',
   });
 }
 

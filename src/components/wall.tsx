@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { removeAutomation, setSnapshots, SNAPSHOTS_ID, useAutomation } from '@/automations';
 import { degrees, roomReadings } from '@/climate';
-import { active as isActive, allDevices, allOff, domainOf, ICONS, useDevice } from '@/components/device-tile';
+import { active as isActive, ALARM_STATE, alarmTap, allDevices, allOff, domainOf, ICONS, useDevice } from '@/components/device-tile';
 import { Chip } from '@/components/chip';
 import { DeviceSheet } from '@/components/device-sheet';
 import { HalloweenBoard, useHalloweenBoard } from '@/components/halloween';
@@ -28,10 +28,12 @@ import { ThermostatCard } from '@/components/thermostat';
 import { sky, useForecast, WeatherSheet } from '@/components/weather';
 import { LiveTile } from '@/components/live-grid';
 import { LiveView } from '@/components/live-view';
+import { HaLiveView } from '@/components/ha-live';
 import { Card } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { useRightNow } from '@/components/right-now';
 import { useFavourites } from '@/favourites';
-import { byDomain, name, scenesOf, unavailable, useHA } from '@/ha';
+import { byDomain, camerasOf, name, scenesOf, unavailable, useHA } from '@/ha';
 import { useIconMotion } from '@/components/icon-motion';
 import { isPad } from '@/orientation';
 import { runScene } from '@/scenes';
@@ -217,19 +219,21 @@ export function Wall() {
   useDoorbell((camera, now) => showDoor(camera, false, now));
   useMotion(doorCameras, (camera, now) => showDoor(camera, true, now));
 
-  const allCameras = byDomain(entities, 'camera').filter((e) => e.attributes.snapshot_of);
+  const allCameras = camerasOf(entities, registry);
+  const isCamera = (e: HassEntity) => domainOf(e) === 'camera';
   const pinned = (favourites ?? []).flatMap((id) => (entities[id] ? [entities[id]] : []));
   const isScene = (e: HassEntity) => ['scene', 'script'].includes(domainOf(e));
   const none = !pinned.length;
-  const cameras = none ? allCameras : pinned.filter((e) => e.attributes.snapshot_of);
+  const cameras = none ? allCameras : pinned.filter((e) => allCameras.includes(e)); // Home shows the same ones
   const scenes = none ? scenesOf(entities) : pinned.filter(isScene);
   const alarms = byDomain(entities, 'alarm_control_panel');
   const thermostat = byDomain(entities, 'climate')[0];
-  const devices = (none ? allDevices(entities, registry) : pinned.filter((e) => !e.attributes.snapshot_of && !isScene(e))).filter((e) => e !== thermostat);
+  const devices = (none ? allDevices(entities, registry) : pinned.filter((e) => !isCamera(e) && !isScene(e))).filter((e) => e !== thermostat);
   const rooms = Object.entries(roomReadings(entities, registry, areas))
     .filter(([, r]) => r.temperature !== undefined)
     .sort(([a], [b]) => a.localeCompare(b));
   const on = allDevices(entities, registry).filter(isActive);
+  const suggested = useRightNow(scenes.map((x) => x.entity_id));
   const summary = [
     on.length ? `${on.length} on` : 'Everything is off',
     thermostat && !unavailable(thermostat) && `${degrees(thermostat.attributes.current_temperature)} inside`,
@@ -253,13 +257,16 @@ export function Wall() {
         camera={c}
         width={cell}
         height={cell}
-        live={live.includes(c.attributes.snapshot_of)}
+        live={!!c.attributes.snapshot_of && live.includes(c.attributes.snapshot_of)}
         onLive={play}
         onOpen={() => setWatch(c)}
       />
     )),
     ...scenes.map((s) => <SceneTile key={s.entity_id} scene={s} size={cell} />),
-    ...devices.map((d) => <DeviceTile key={d.entity_id} entity={d} size={cell} onLongPress={() => setDetail(d.entity_id)} />),
+    // The alarm has its own tile.
+    ...devices
+      .filter((d) => domainOf(d) !== 'alarm_control_panel')
+      .map((d) => <DeviceTile key={d.entity_id} entity={d} size={cell} onLongPress={() => setDetail(d.entity_id)} />),
   ];
   // As many tiles as fill the two rows beside the weather (the thermostat is two wide).
   let room = (cols - 2) * 2;
@@ -296,9 +303,13 @@ export function Wall() {
                   <Text style={styles.banner}>{status === 'connecting' ? 'Connecting…' : 'Hub offline · reconnecting'}</Text>
                 )}
               </View>
-              {on.length > 0 && (
-                <Pill icon="power" label="All off" on={false} onPress={() => allOff(call, on)} />
-              )}
+              <View style={styles.row}>
+                {/* By the page's own width (a landscape mini is wide, not roomy); long names stay on one line. */}
+                {suggested.slice(0, span(cols) >= 1250 ? 3 : span(cols) >= 900 ? 2 : 1).map((x) => (
+                  <Pill key={x.key} icon={x.icon} label={x.label} on={false} onPress={() => void x.run()} />
+                ))}
+                {on.length > 0 && <Pill icon="power" label="All off" on={false} onPress={() => allOff(call, on)} />}
+              </View>
             </View>
             {halloween && <HalloweenBoard width={span(cols)} height={cell} />}
             <View style={styles.row}>
@@ -334,7 +345,8 @@ export function Wall() {
         <ScreenSaver size={Math.min(width, height) * 0.6} night={night} onWake={poke} />
       </Modal>
 
-      {creds && watch && (
+      {watch && !watch.attributes.snapshot_of && <HaLiveView camera={watch} onClose={close(() => setWatch(undefined))} />}
+      {creds && watch?.attributes.snapshot_of && (
         <LiveView
           creds={creds}
           slug={watch.attributes.snapshot_of}
@@ -749,18 +761,18 @@ function CameraTile({ camera, width, height, live, onLive, onOpen }: {
   onOpen: () => void;
 }) {
   const { creds, entities } = useHA();
-  const slug: string = camera.attributes.snapshot_of;
+  const slug: string | undefined = camera.attributes.snapshot_of; // none: a plain Home Assistant camera, played full screen
   const motion = entities[`binary_sensor.${camera.entity_id.split('.')[1]}_motion`]?.state === 'on';
   const picture: string | undefined = camera.attributes.entity_picture;
   useEffect(() => {
-    if (!live) return;
+    if (!live || !slug) return;
     const t = setTimeout(() => onLive(slug, false), LIVE_MS);
     return () => clearTimeout(t);
   }, [live, slug, onLive]);
 
   return (
     <View style={[styles.camera, { width, height }]}>
-      {creds && live ? (
+      {creds && live && slug ? (
         <LiveTile creds={creds} camera={{ slug, name: name(camera) }} width={width} height={height} hidden={false} focused={false} onPress={onOpen} />
       ) : (
         <Pressable
@@ -777,14 +789,16 @@ function CameraTile({ camera, width, height, live, onLive, onOpen }: {
           </View>
         </Pressable>
       )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={live ? `Stop ${name(camera)}` : `Play ${name(camera)} here`}
-        hitSlop={10}
-        onPress={() => onLive(slug, !live)}
-        style={({ pressed }) => [styles.playButton, pressed && styles.pressed]}>
-        <SymbolView name={live ? 'stop.fill' : 'play.fill'} size={16} tintColor="#fff" />
-      </Pressable>
+      {slug && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={live ? `Stop ${name(camera)}` : `Play ${name(camera)} here`}
+          hitSlop={10}
+          onPress={() => onLive(slug, !live)}
+          style={({ pressed }) => [styles.playButton, pressed && styles.pressed]}>
+          <SymbolView name={live ? 'stop.fill' : 'play.fill'} size={16} tintColor="#fff" />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -801,7 +815,8 @@ function CameraPage({ cameras, width, active, onWatch }: {
 }) {
   const { creds } = useHA();
   const [live, play, setLive] = useInlineLive(active);
-  const all = cameras.length > 0 && cameras.every((c) => live.includes(c.attributes.snapshot_of));
+  const slugs: string[] = cameras.flatMap((c) => (c.attributes.snapshot_of ? [c.attributes.snapshot_of] : []));
+  const all = slugs.length > 0 && slugs.every((s) => live.includes(s));
   const refreshing = !!useAutomation(SNAPSHOTS_ID);
   const cols = width > 900 ? 3 : 2;
   const w = Math.floor((width - PAD * 2 - GAP * (cols - 1)) / cols);
@@ -815,13 +830,12 @@ function CameraPage({ cameras, width, active, onWatch }: {
       <View style={styles.between}>
         <Text style={styles.heading}>Cameras</Text>
         <View style={styles.row}>
-          <Pill icon={refreshing ? 'checkmark.circle.fill' : 'clock'} label="New snapshot at 7 AM and 7 PM" on={refreshing} onPress={toggleSnapshots} />
-          <Pill
-            icon={all ? 'stop.fill' : 'play.fill'}
-            label={all ? 'Stop all' : 'Play all'}
-            on={all}
-            onPress={() => setLive(all ? [] : cameras.map((c) => c.attributes.snapshot_of))}
-          />
+          {slugs.length > 0 && (
+            <>
+              <Pill icon={refreshing ? 'checkmark.circle.fill' : 'clock'} label="New snapshot at 7 AM and 7 PM" on={refreshing} onPress={toggleSnapshots} />
+              <Pill icon={all ? 'stop.fill' : 'play.fill'} label={all ? 'Stop all' : 'Play all'} on={all} onPress={() => setLive(all ? [] : slugs)} />
+            </>
+          )}
         </View>
       </View>
       <View style={styles.flow}>
@@ -831,7 +845,7 @@ function CameraPage({ cameras, width, active, onWatch }: {
             camera={c}
             width={w}
             height={Math.round((w * 9) / 16)}
-            live={live.includes(c.attributes.snapshot_of)}
+            live={!!c.attributes.snapshot_of && live.includes(c.attributes.snapshot_of)}
             onLive={play}
             onOpen={() => onWatch(c)}
           />
@@ -849,7 +863,7 @@ function Pill({ icon, label, on, onPress }: { icon: SFSymbol; label: string; on:
       onPress={onPress}
       style={({ pressed }) => [styles.pill, on && styles.pillOn, pressed && styles.pressed]}>
       <SymbolView name={icon} size={14} tintColor={on ? '#1c1c1e' : '#fff'} />
-      <Text style={[styles.pillText, on && styles.ink]}>{label}</Text>
+      <Text style={[styles.pillText, on && styles.ink]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
@@ -858,12 +872,9 @@ function Pill({ icon, label, on, onPress }: { icon: SFSymbol; label: string; on:
 function SecurityTile({ alarm, size }: { alarm: HassEntity; size: number }) {
   const { call } = useHA();
   const off = unavailable(alarm);
-  const armed = alarm.state.startsWith('arm'); // 'arming' too, so it doesn't flick back
-  const status = off ? 'Unavailable' : alarm.state === 'arming' ? 'Arming…' : armed ? 'Armed' : 'Disarmed';
-  const flip = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    call('alarm_control_panel', armed ? 'alarm_disarm' : 'alarm_arm_away', { entity_id: alarm.entity_id });
-  };
+  const armed = alarm.state !== 'disarmed'; // arming, armed, pending and going off: a tap disarms
+  const status = off ? 'Unavailable' : (ALARM_STATE[alarm.state] ?? alarm.state);
+  const flip = () => alarmTap(alarm, call, false); // one tap on the wall, as before (a code is still asked for)
   return (
     <Glass width={size} on={armed} center label={`${name(alarm)}, ${status}`} hint={armed ? 'Disarms' : 'Arms'} onPress={off ? undefined : flip}>
       <SymbolView name={armed ? 'lock.shield.fill' : 'shield'} size={size * 0.2} tintColor={armed ? '#1c1c1e' : off ? '#ffffff55' : '#fff'} />

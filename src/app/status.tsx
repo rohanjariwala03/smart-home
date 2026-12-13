@@ -25,6 +25,7 @@ import { EnergyCard } from '@/components/energy-card';
 import { Card, Disclosure, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { demoActivity, isDemo } from '@/demo';
 import { byDomain, deviceName, name, unavailable, useHA } from '@/ha';
 
 type Tone = 'ok' | 'warn' | 'bad' | 'none';
@@ -101,11 +102,95 @@ export default function StatusScreen() {
         ))}
       </Card>
 
+      <Activity />
+
       <HealthAlerts />
       <EnergyCard />
     </Screen>
   );
 }
+
+export type LogEntry = { when: number; entity_id: string; state: string; context_user_id?: string; context_name?: string; context_domain?: string };
+
+const DOORS = ['garage', 'gate', 'door', 'garage_door', 'opening'];
+/** What's worth seeing in a day's log: locks, garage and other doors, people coming and going, the alarm. */
+const logged = (e: HassEntity) => {
+  const domain = e.entity_id.split('.')[0];
+  const cls = e.attributes.device_class ?? '';
+  return ['lock', 'person', 'alarm_control_panel'].includes(domain) || (['cover', 'binary_sensor'].includes(domain) && DOORS.includes(cls));
+};
+
+const VERB: Record<string, Record<string, string>> = {
+  lock: { locked: 'locked', unlocked: 'unlocked', jammed: 'jammed', open: 'opened' },
+  cover: { open: 'opened', closed: 'closed' },
+  binary_sensor: { on: 'opened', off: 'closed' },
+  person: { home: 'came home', not_home: 'left' },
+  alarm_control_panel: { disarmed: 'disarmed', armed_home: 'armed (home)', armed_away: 'armed (away)', armed_night: 'armed (night)', triggered: 'went off' },
+};
+const ICON: Record<string, SFSymbol> = { lock: 'lock.fill', cover: 'door.garage.closed', binary_sensor: 'door.left.hand.open', person: 'person.fill', alarm_control_panel: 'shield.lefthalf.filled' };
+
+/** The last 24 hours of the house: who unlocked the door, when the garage opened, who came home. */
+function Activity() {
+  const { conn, creds, entities } = useHA();
+  const demo = isDemo(creds);
+  const watching = Object.values(entities).filter(logged);
+  const ids = watching.map((e) => e.entity_id);
+  // Fetch again whenever one of them changes.
+  const key = watching.map((e) => e.last_changed).join();
+  const [fetched, setLog] = useState<LogEntry[] | null>(); // null: Home Assistant refused (not an admin)
+  const [demoLog] = useState<LogEntry[]>(demoActivity);
+  const log = demo ? demoLog : fetched;
+  useEffect(() => {
+    if (demo || !conn || !ids.length) return;
+    conn
+      .sendMessagePromise<LogEntry[]>({
+        type: 'logbook/get_events',
+        start_time: new Date(Date.now() - 86_400_000).toISOString(),
+        entity_ids: ids,
+      })
+      .then(setLog, () => setLog(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conn, demo, key]);
+
+  if ((!ids.length && !demo) || log === null) return null;
+  // person.attributes.user_id → who did it ("Unlocked by Sam").
+  const people = Object.fromEntries(
+    byDomain(entities, 'person').map((p) => [p.attributes.user_id, name(p)] as const).filter(([id]) => id),
+  );
+  const rows = (log ?? [])
+    .map((l) => {
+      const e = entities[l.entity_id];
+      const domain = l.entity_id.split('.')[0];
+      const verb = VERB[domain]?.[l.state] ?? (domain === 'person' ? `arrived at ${l.state}` : undefined);
+      if (!e || !verb) return null;
+      const by = people[l.context_user_id ?? ''] ?? (l.context_domain === 'automation' ? l.context_name : undefined);
+      return { ...l, icon: ICON[domain], text: `${name(e)} ${verb}${by && domain !== 'person' ? ` · ${by}` : ''}` };
+    })
+    .filter((r) => r !== null)
+    .reverse()
+    .slice(0, 20);
+
+  return (
+    <Card>
+      <ThemedText type="smallBold">Last 24 hours</ThemedText>
+      {log === undefined ? (
+        <ThemedText type="small" themeColor="textSecondary">Loading…</ThemedText>
+      ) : rows.length ? (
+        rows.map((r) => <Row key={`${r.entity_id}${r.when}`} icon={r.icon} label={r.text} value={when(r.when)} lines={2} />)
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          No doors, locks or comings and goings.
+        </ThemedText>
+      )}
+    </Card>
+  );
+}
+
+const when = (seconds: number) => {
+  const d = new Date(seconds * 1000);
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? time : `Yesterday ${time}`;
+};
 
 function isLow(e: HassEntity) {
   if (e.entity_id.startsWith('binary_sensor.')) return e.state === 'on';
@@ -271,11 +356,11 @@ function HealthAlerts() {
   );
 }
 
-function Row({ icon, label, value, tone = 'none' }: { icon: SFSymbol; label: string; value?: string; tone?: Tone }) {
+function Row({ icon, label, value, tone = 'none', lines = 1 }: { icon: SFSymbol; label: string; value?: string; tone?: Tone; lines?: number }) {
   return (
     <View style={styles.row} accessible accessibilityLabel={`${label}${value ? `: ${value}` : ''}`}>
       <SymbolView name={icon} size={18} tintColor={TONE[tone]} />
-      <ThemedText style={styles.flex} numberOfLines={1}>{label}</ThemedText>
+      <ThemedText style={styles.flex} numberOfLines={lines}>{label}</ThemedText>
       {value !== undefined && (
         <ThemedText themeColor="textSecondary" numberOfLines={2} style={styles.value}>
           {value}

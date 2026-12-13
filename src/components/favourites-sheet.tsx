@@ -8,9 +8,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useFavourites } from '@/favourites';
-import { byDomain, name, scenesOf, useHA } from '@/ha';
+import { camerasOf, name, scenesOf, useHA } from '@/ha';
 
-const icon = (e: HassEntity) => (e.attributes.snapshot_of ? 'video.fill' : (ICONS[domainOf(e)] ?? 'power'));
+const icon = (e: HassEntity) => (domainOf(e) === 'camera' ? 'video.fill' : (ICONS[domainOf(e)] ?? 'power'));
 
 /** Pick what the Home tab shows and in what order: drag to reorder, swipe or ⊖ to remove, ⊕ to add. */
 export function FavouritesSheet({ onClose }: { onClose: () => void }) {
@@ -18,7 +18,7 @@ export function FavouritesSheet({ onClose }: { onClose: () => void }) {
   const { favourites = [], toggle, save } = useFavourites();
   const pinned = favourites.filter((id) => entities[id]);
   const sections: [string, HassEntity[]][] = [
-    ['Cameras', byDomain(entities, 'camera').filter((e) => e.attributes.snapshot_of)],
+    ['Cameras', camerasOf(entities)],
     ['Devices', allDevices(entities, devices)],
     ['Scenes', scenesOf(entities)],
   ];
