@@ -24,7 +24,7 @@ export type SavedSchedule = Schedule & { id: string; automation: string; enabled
 const PREFIX = 'smarthome_';
 
 // What "on" is for auto-off: a garage door auto-closes once it's been open, a lock auto-locks once it's been unlocked.
-const OPEN_STATE: Record<string, string> = { cover: 'open', lock: 'unlocked' };
+const OPEN_STATE: Record<string, string> = { cover: 'open', valve: 'open', lock: 'unlocked' };
 
 export function toConfig(s: Schedule, alias: string) {
   const w = s.when;
@@ -65,10 +65,12 @@ const ACTIONS: Record<string, string> = {
   alarm_disarm: 'Disarm',
   open_cover: 'Open',
   close_cover: 'Close',
+  open_valve: 'Open',
+  close_valve: 'Close',
   lock: 'Lock',
   unlock: 'Unlock',
 };
-const AUTO_TITLE: Record<string, string> = { close_cover: 'Auto-close', lock: 'Auto-lock' };
+const AUTO_TITLE: Record<string, string> = { close_cover: 'Auto-close', close_valve: 'Auto-close', lock: 'Auto-lock' };
 
 export function describe(s: Schedule) {
   const action = ACTIONS[s.service.split('.')[1]] ?? s.service;

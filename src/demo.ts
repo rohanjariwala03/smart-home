@@ -62,6 +62,8 @@ const SPECS: Spec[] = [
   ['cover.living_room_blinds', 'open', 'Living Room', { friendly_name: 'Living Room Blinds', device_class: 'blind', current_position: 100, supported_features: 15 }],
   ['cover.garage_door', 'closed', 'Garage', { friendly_name: 'Garage Door', device_class: 'garage', supported_features: 11 }],
   ['lock.front_door', 'locked', 'Front Door', { friendly_name: 'Front Door Lock', supported_features: 0 }],
+  ['alarm_control_panel.home_alarm', 'disarmed', 'Front Door', { friendly_name: 'Home Alarm', supported_features: 7, code_format: 'number', code_arm_required: false }],
+  ['valve.water_main', 'open', 'Garage', { friendly_name: 'Water Main', supported_features: 3 }],
   ['binary_sensor.front_door_motion', 'off', 'Front Door', { friendly_name: 'Front Door Motion', device_class: 'motion' }],
   ['scene.movie_night', '', null, { friendly_name: 'Movie Night' }],
   ['scene.good_morning', '', null, { friendly_name: 'Good Morning' }],
@@ -82,6 +84,7 @@ export const DEMO_FAVOURITES = [
   'switch.coffee_maker',
   'lock.front_door',
   'cover.garage_door',
+  'alarm_control_panel.home_alarm',
 ];
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown>, at: string): HassEntity => ({
@@ -92,6 +95,20 @@ const entity = (entity_id: string, state: string, attributes: Record<string, unk
   last_updated: at,
   context: { id: at, user_id: null, parent_id: null },
 });
+
+/** A made-up last few hours for the Status tab's activity card (logbook entries, newest last). */
+export function demoActivity() {
+  const ago = (minutes: number) => Date.now() / 1000 - minutes * 60;
+  return [
+    { when: ago(410), entity_id: 'cover.garage_door', state: 'open' },
+    { when: ago(402), entity_id: 'cover.garage_door', state: 'closed' },
+    { when: ago(395), entity_id: 'lock.front_door', state: 'unlocked' },
+    { when: ago(390), entity_id: 'lock.front_door', state: 'locked' },
+    { when: ago(150), entity_id: 'lock.front_door', state: 'unlocked' },
+    { when: ago(148), entity_id: 'lock.front_door', state: 'locked' },
+    { when: ago(30), entity_id: 'cover.garage_door', state: 'closed', context_domain: 'automation', context_name: 'Bedtime' },
+  ];
+}
 
 export function demoEntities(): HassEntities {
   const now = new Date().toISOString();
@@ -176,6 +193,14 @@ export function demoCall(entities: HassEntities, domain: string, service: string
     if (!e) continue;
     const isOn = !['off', 'docked', 'idle', 'standby'].includes(e.state);
     const kind = id.split('.')[0];
+    if (kind === 'alarm_control_panel') {
+      set(id, service === 'alarm_disarm' ? 'disarmed' : service.replace('alarm_arm_', 'armed_'));
+      continue;
+    }
+    if (kind === 'valve') {
+      if (service === 'open_valve' || service === 'close_valve') set(id, service === 'open_valve' ? 'open' : 'closed');
+      continue;
+    }
     if (kind === 'cover' || kind === 'lock') {
       const pos = service === 'set_cover_position' ? Number(data.position) : service === 'open_cover' ? 100 : service === 'close_cover' ? 0 : undefined;
       if (pos != null) set(id, pos > 0 ? 'open' : 'closed', 'current_position' in e.attributes ? { current_position: pos } : {});

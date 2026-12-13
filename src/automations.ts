@@ -678,7 +678,7 @@ export type Watched = {
 };
 
 // The things people own and would notice going offline (not every helper sensor).
-const MAIN = ['light', 'switch', 'fan', 'vacuum', 'camera', 'alarm_control_panel', 'media_player', 'climate', 'cover', 'lock'];
+const MAIN = ['light', 'switch', 'fan', 'vacuum', 'camera', 'alarm_control_panel', 'media_player', 'climate', 'cover', 'lock', 'valve'];
 
 export const binaries = (entities: HassEntities, cls: string) =>
   byDomain(entities, 'binary_sensor').filter((e) => e.attributes.device_class === cls);

@@ -5,7 +5,7 @@ import { ActionSheetIOS, Alert, Button, Modal, Pressable, ScrollView, StyleSheet
 import { AlertRows } from '@/components/announce-settings';
 import { useRemoveDevice } from '@/components/remove-devices';
 import { Chip } from '@/components/chip';
-import { barrierState, codeKeyboard, guarded, openOrShut } from '@/components/device-tile';
+import { ALARM_STATE, armModes, armOrDisarm, barrierState, codeKeyboard, guarded, openOrShut } from '@/components/device-tile';
 import { ActivityCard, AwayCard, FollowCard, IconCard, NameRoomCard, RenameButton, TimerCard } from '@/components/device-extras';
 import { ScheduleCard } from '@/components/schedule-card';
 import { Thermostat } from '@/components/thermostat';
@@ -13,7 +13,7 @@ import { Card } from '@/components/screen';
 import { FavouriteButton } from '@/favourites';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { armStatus, Toggle } from '@/components/toggle';
+import { Toggle } from '@/components/toggle';
 import { Spacing } from '@/constants/theme';
 import { deviceName, isEcho, name, playerOn, unavailable, useHA, type Device } from '@/ha';
 import { GoveeCard } from '@/govee';
@@ -57,7 +57,7 @@ const VOLUME_STEP = 1024;
 
 /** Everything about one device: its controls, schedules, and the device's other entities (energy, LED, …). */
 export function DeviceSheet({ entity, onClose }: { entity: HassEntity; onClose: () => void }) {
-  const { entities, devices, call } = useHA();
+  const { entities, devices } = useHA();
   const domain = entity.entity_id.split('.')[0];
   const removeDevice = useRemoveDevice();
   const { width } = useWindowDimensions();
@@ -86,7 +86,7 @@ export function DeviceSheet({ entity, onClose }: { entity: HassEntity; onClose: 
               {name(entity)}
             </ThemedText>
             <RenameButton entity={entity} />
-            {domain !== 'alarm_control_panel' && <FavouriteButton entityId={entity.entity_id} />}
+            <FavouriteButton entityId={entity.entity_id} />
             <Pressable onPress={onClose} accessibilityRole="button" hitSlop={12}>
               <ThemedText type="linkPrimary">Done</ThemedText>
             </Pressable>
@@ -98,24 +98,14 @@ export function DeviceSheet({ entity, onClose }: { entity: HassEntity; onClose: 
             <VacuumControls entity={entity} />
           ) : domain === 'media_player' ? (
             <MediaControls entity={entity} />
-          ) : domain === 'cover' ? (
+          ) : domain === 'cover' || domain === 'valve' ? (
             <CoverControls entity={entity} />
           ) : domain === 'lock' ? (
             <LockControls entity={entity} />
           ) : domain === 'climate' ? (
             <Thermostat entity={entity} wide={wide} />
           ) : domain === 'alarm_control_panel' ? (
-            <Card dim={unavailable(entity)}>
-              <Toggle
-                entity={entity}
-                label="Armed"
-                isOn={entity.state.startsWith('arm')}
-                status={armStatus}
-                onChange={(on) =>
-                  call('alarm_control_panel', on ? 'alarm_arm_away' : 'alarm_disarm', { entity_id: entity.entity_id })
-                }
-              />
-            </Card>
+            <AlarmControls entity={entity} />
           ) : (
             <Card dim={unavailable(entity)}>
               <Toggle entity={entity} label="Power" />
@@ -226,7 +216,9 @@ function CoverControls({ entity }: { entity: HassEntity }) {
   const { call } = useHA();
   const a = entity.attributes;
   const f: number = a.supported_features ?? 0;
-  const cover = (service: string, data?: object) => call('cover', service, { entity_id: entity.entity_id, ...data });
+  // A valve has the same features and services (open_valve, stop_valve, set_valve_position); it has no tilt.
+  const domain = entity.entity_id.split('.')[0];
+  const cover = (service: string, data?: object) => call(domain, service.replace('cover', domain), { entity_id: entity.entity_id, ...data });
   const basic = !f; // a cover that lists no features at all still opens and closes
 
   return (
@@ -270,6 +262,34 @@ function CoverControls({ entity }: { entity: HassEntity }) {
           />
         </View>
       ) : null}
+    </Card>
+  );
+}
+
+/** An alarm: each way it can be armed, and disarm; the code is asked for when the panel has one. */
+function AlarmControls({ entity }: { entity: HassEntity }) {
+  const { call } = useHA();
+  const alarm = ['triggered', 'pending'].includes(entity.state);
+  return (
+    <Card dim={unavailable(entity)}>
+      <ThemedText style={alarm && { color: '#FF453A' }}>{ALARM_STATE[entity.state] ?? entity.state}</ThemedText>
+      <View style={styles.wrap}>
+        {armModes(entity).map(([, service, label]) => (
+          <Chip
+            key={service}
+            icon="lock.shield.fill"
+            label={label}
+            selected={entity.state === service.replace('alarm_arm_', 'armed_')}
+            onPress={() => entity.state !== service.replace('alarm_arm_', 'armed_') && void armOrDisarm(entity, service, call)}
+          />
+        ))}
+        <Chip
+          icon="shield"
+          label="Disarm"
+          selected={entity.state === 'disarmed'}
+          onPress={() => entity.state !== 'disarmed' && void armOrDisarm(entity, 'alarm_disarm', call)}
+        />
+      </View>
     </Card>
   );
 }

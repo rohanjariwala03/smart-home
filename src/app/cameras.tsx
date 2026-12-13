@@ -37,6 +37,7 @@ import { Card, Disclosure, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TodayStrip } from '@/components/today-strip';
+import { armOrDisarm } from '@/components/device-tile';
 import { armStatus, Toggle } from '@/components/toggle';
 import { FavouriteButton } from '@/favourites';
 import { byDomain, name, unavailable, useHA } from '@/ha';
@@ -116,9 +117,7 @@ export default function CamerasScreen() {
                 // 'arming' counts as on, so the switch doesn't flick back while Blink gets there.
                 isOn={e.state.startsWith('arm')}
                 status={armStatus}
-                onChange={(on) =>
-                  call('alarm_control_panel', on ? 'alarm_arm_away' : 'alarm_disarm', { entity_id: e.entity_id })
-                }
+                onChange={(on) => armOrDisarm(e, on ? 'alarm_arm_away' : 'alarm_disarm', call, false)}
               />
             </View>
             <Pressable

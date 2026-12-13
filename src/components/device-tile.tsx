@@ -39,6 +39,8 @@ export const ICONS: Record<string, SFSymbol> = {
   climate: 'thermometer.medium',
   cover: 'blinds.horizontal.closed',
   lock: 'lock.fill',
+  valve: 'spigot.fill',
+  alarm_control_panel: 'shield.lefthalf.filled',
 };
 /**
  * Icons you can give a device (Settings in its sheet), like the Kasa app's. Saved as the entity's icon in Home
@@ -69,14 +71,14 @@ const AMBER: number[] = [255, 179, 0];
 
 export const domainOf = (e: HassEntity) => e.entity_id.split('.')[0];
 
-/** Blinds, shutters, garage doors and gates, and locks: open or shut rather than on or off. */
-export const isBarrier = (e: HassEntity) => ['cover', 'lock'].includes(domainOf(e));
+/** Blinds, shutters, garage doors and gates, water valves, and locks: open or shut rather than on or off. */
+export const isBarrier = (e: HassEntity) => ['cover', 'lock', 'valve'].includes(domainOf(e));
 /**
- * Open (a cover open or moving open; a lock unlocked or opening). A jammed lock counts as open too: it isn't locked,
- * so its tile shows red and a tap tries to lock it again.
+ * Open (a cover or valve open or moving open; a lock unlocked or opening). A jammed lock counts as open too: it isn't
+ * locked, so its tile shows red and a tap tries to lock it again.
  */
 export const isOpen = (e: HassEntity) =>
-  domainOf(e) === 'cover' ? ['open', 'opening'].includes(e.state) : ['unlocked', 'unlocking', 'open', 'opening', 'jammed'].includes(e.state);
+  domainOf(e) !== 'lock' ? ['open', 'opening'].includes(e.state) : ['unlocked', 'unlocking', 'open', 'opening', 'jammed'].includes(e.state);
 /** Opening these lets someone in, so the app asks first. Closing or locking never asks. */
 export const guarded = (e: HassEntity) =>
   domainOf(e) === 'lock' || (domainOf(e) === 'cover' && ['garage', 'gate', 'door'].includes(e.attributes.device_class ?? ''));
@@ -101,6 +103,7 @@ export const barrierState = (e: HassEntity) => {
 /** A garage door looks like one, a curtain like curtains; anything else is blinds. */
 export function barrierIcon(e: HassEntity, open: boolean): SFSymbol {
   if (domainOf(e) === 'lock') return open ? 'lock.open.fill' : 'lock.fill';
+  if (domainOf(e) === 'valve') return 'spigot.fill';
   switch (e.attributes.device_class) {
     case 'garage':
       return open ? 'door.garage.open' : 'door.garage.closed';
@@ -116,11 +119,11 @@ export function barrierIcon(e: HassEntity, open: boolean): SFSymbol {
   }
 }
 
-// CoverEntityFeature.STOP
+// CoverEntityFeature.STOP, and ValveEntityFeature.STOP
 const COVER_STOP = 8;
-/** A cover moving now that a tap (or the menu) stops instead of reversing, like its wall button. */
+/** A cover or valve moving now that a tap (or the menu) stops instead of reversing, like its wall button. */
 const stops = (e: HassEntity) =>
-  domainOf(e) === 'cover' && ['opening', 'closing'].includes(e.state) && ((e.attributes.supported_features ?? 0) & COVER_STOP) > 0;
+  ['cover', 'valve'].includes(domainOf(e)) && ['opening', 'closing'].includes(e.state) && ((e.attributes.supported_features ?? 0) & COVER_STOP) > 0;
 
 /** The keyboard for a lock's code: a number pad when its code_format only allows digits ("^\\d{4}$"). */
 export const codeKeyboard = (format?: string) =>
@@ -136,8 +139,9 @@ export function openOrShut(
   call: (domain: string, service: string, data: object) => Promise<boolean>,
   run: (send: () => Promise<boolean>) => void = (send) => void send(),
 ) {
-  const lock = domainOf(entity) === 'lock';
-  const service = lock ? (open ? 'unlock' : 'lock') : open ? 'open_cover' : 'close_cover';
+  const domain = domainOf(entity);
+  const lock = domain === 'lock';
+  const service = lock ? (open ? 'unlock' : 'lock') : `${open ? 'open' : 'close'}_${domain}`;
   const send = (code?: string) => run(() => call(domainOf(entity), service, { entity_id: entity.entity_id, ...(code ? { code } : {}) }));
   const verb = lock ? (open ? 'Unlock' : 'Lock') : open ? 'Open' : 'Close';
   if (lock && entity.attributes.code_format)
@@ -152,6 +156,77 @@ export function openOrShut(
   ]);
 }
 
+const ARM_MODES: [bit: number, service: string, label: string][] = [
+  [2, 'alarm_arm_away', 'Away'],
+  [1, 'alarm_arm_home', 'Home'],
+  [4, 'alarm_arm_night', 'Night'],
+  [32, 'alarm_arm_vacation', 'Vacation'],
+];
+/** The ways this alarm can be armed. A panel that reports no features still arms away. */
+export const armModes = (e: HassEntity) => {
+  const f: number = e.attributes.supported_features ?? 0;
+  const modes = ARM_MODES.filter(([bit]) => f & bit);
+  return modes.length ? modes : ARM_MODES.slice(0, 1);
+};
+export const ALARM_STATE: Record<string, string> = {
+  disarmed: 'Disarmed',
+  armed_home: 'Armed home',
+  armed_away: 'Armed away',
+  armed_night: 'Armed night',
+  armed_vacation: 'Armed vacation',
+  armed_custom_bypass: 'Armed',
+  arming: 'Arming…',
+  disarming: 'Disarming…',
+  pending: 'Alarm in a moment…',
+  triggered: 'Alarm going off',
+};
+
+/**
+ * Arm or disarm (`service`, e.g. alarm_arm_away or alarm_disarm), asking for the code when the panel has one (for
+ * arming only if it needs it), and asking first before disarming one without a code (unless `confirm` is false).
+ * Resolves whether it was done: false when cancelled or refused, so a switch can flip back.
+ */
+export function armOrDisarm(
+  entity: HassEntity,
+  service: string,
+  call: (domain: string, service: string, data: object) => Promise<boolean>,
+  confirm = true,
+): Promise<boolean> {
+  const a = entity.attributes;
+  const disarm = service === 'alarm_disarm';
+  const label = disarm ? 'Disarm' : `Arm ${ARM_MODES.find(([, s]) => s === service)?.[2].toLowerCase() ?? ''}`.trim();
+  const send = (code?: string) =>
+    call('alarm_control_panel', service, { entity_id: entity.entity_id, ...(code ? { code } : {}) }).then((ok) => {
+      if (ok) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      return ok;
+    });
+  if (a.code_format && (disarm || a.code_arm_required !== false))
+    return new Promise((done) =>
+      Alert.prompt(`${label} ${name(entity)}`, 'Enter the alarm code.', [
+        { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+        { text: label, onPress: (code?: string) => (code ? send(code).then(done) : done(false)) },
+      ], 'secure-text', '', a.code_format === 'number' ? 'number-pad' : 'default'),
+    );
+  if (!disarm || !confirm) return send();
+  return new Promise((done) =>
+    Alert.alert(`Disarm ${name(entity)}?`, undefined, [
+      { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+      { text: 'Disarm', onPress: () => void send().then(done) },
+    ]),
+  );
+}
+
+/** A tap on an alarm: disarm it if it's on (or going off), else choose how to arm it (or just arm, with one way). */
+export function alarmTap(entity: HassEntity, call: (domain: string, service: string, data: object) => Promise<boolean>, confirm = true) {
+  if (entity.state !== 'disarmed') return void armOrDisarm(entity, 'alarm_disarm', call, confirm);
+  const modes = armModes(entity);
+  if (modes.length === 1) return void armOrDisarm(entity, modes[0][1], call);
+  Alert.alert(`Arm ${name(entity)}`, undefined, [
+    ...modes.map(([, service, label]) => ({ text: label, onPress: () => void armOrDisarm(entity, service, call) })),
+    { text: 'Cancel', style: 'cancel' as const },
+  ]);
+}
+
 /** On, for counting and "All off": a TV that's playing or idle counts too; an Echo never does. */
 export const active = (e: HassEntity) => e.state === 'on' || (domainOf(e) === 'media_player' && !isEcho(e) && playerOn(e));
 
@@ -160,7 +235,13 @@ export const active = (e: HassEntity) => e.state === 'on' || (domainOf(e) === 'm
  * Cameras tab, and a thermostat's settings switches (Ecobee's Mute, AirPlay) in its sheet.
  */
 export const allDevices = (entities: HassEntities, registry: Record<string, Device>) =>
-  [...switchables(entities, registry), ...byDomain(entities, 'vacuum', 'climate', 'cover', 'lock'), ...players(entities, registry)].sort((a, b) =>
+  [
+    ...switchables(entities, registry),
+    ...byDomain(entities, 'vacuum', 'climate', 'cover', 'lock', 'valve'),
+    // Blink's sync modules arm from the Cameras tab (so none until the registry says which those are).
+    ...byDomain(entities, 'alarm_control_panel').filter((e) => registry[e.entity_id] && registry[e.entity_id].manufacturer !== 'Blink'),
+    ...players(entities, registry),
+  ].sort((a, b) =>
     name(a).localeCompare(name(b)),
   );
 
@@ -216,6 +297,19 @@ export function useDevice(entity: HassEntity) {
     const look = climateLook(entity);
     return { off, isOn: !off && look.working, state: off ? 'Unavailable' : look.state, timer, rgb: look.rgb, icon: look.icon, toggle: undefined };
   }
+  if (domainOf(entity) === 'alarm_control_panel') {
+    const armed = entity.state !== 'disarmed';
+    const alarm = ['triggered', 'pending'].includes(entity.state);
+    return {
+      off,
+      isOn: !off && armed,
+      state: off ? 'Unavailable' : (ALARM_STATE[entity.state] ?? entity.state),
+      timer,
+      rgb: alarm ? [255, 69, 58] : [48, 209, 88],
+      icon: chosen ?? (armed ? 'lock.shield.fill' : 'shield'),
+      toggle: () => alarmTap(entity, call),
+    };
+  }
   if (barrier) {
     const lock = domainOf(entity) === 'lock';
     const pending = isOn ? (lock ? 'Unlocking…' : 'Opening…') : lock ? 'Locking…' : 'Closing…';
@@ -229,7 +323,7 @@ export function useDevice(entity: HassEntity) {
       toggle: () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         // A moving garage door or blind stops on a tap, like its wall button.
-        if (stops(entity)) return void call('cover', 'stop_cover', { entity_id: entity.entity_id });
+        if (stops(entity)) return void call(domainOf(entity), `stop_${domainOf(entity)}`, { entity_id: entity.entity_id });
         openOrShut(entity, !isOn, call, (send) => shown.set(!isOn, send));
       },
     };
@@ -339,7 +433,8 @@ function useTileMenu(entity: HassEntity, isOn: boolean, toggle: (() => void) | u
   const timed = !!creds && (['light', 'switch', 'fan', 'input_boolean'].includes(domainOf(entity)) || (domainOf(entity) === 'media_player' && !isEcho(entity)));
   const lock = domainOf(entity) === 'lock';
   const verb =
-    !isBarrier(entity) ? (isOn ? 'Turn off' : 'Turn on')
+    domainOf(entity) === 'alarm_control_panel' ? (isOn ? 'Disarm' : 'Arm')
+    : !isBarrier(entity) ? (isOn ? 'Turn off' : 'Turn on')
     : stops(entity) ? 'Stop' // the same as a tap
     : lock ? (isOn ? 'Lock' : 'Unlock')
     : isOn ? 'Close' : 'Open';
