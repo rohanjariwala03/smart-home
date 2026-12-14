@@ -80,18 +80,16 @@ export default function CamerasScreen() {
   );
 
   return (
-    <Screen
-      title="Cameras"
-      action={
-        cameras.some((e) => e.attributes.snapshot_of) && (
-          <View style={styles.chips}>
-            <Chip icon="square.grid.2x2.fill" label="Live" onPress={() => setGrid(true)} />
-            <Chip icon="film.stack" label="Clips" onPress={() => setClips(true)} />
-            <Chip icon="person.2.fill" label="People" onPress={() => setPeopleOpen(true)} />
-            <Chip icon="timelapse" label="Time-lapse" onPress={() => setTimelapse(true)} />
-          </View>
-        )
-      }>
+    <Screen title="Cameras">
+      {/* Under the title, not beside it: four chips beside it squeezed "Cameras" into a column on iPhone. */}
+      {cameras.some((e) => e.attributes.snapshot_of) && (
+        <View style={styles.chips}>
+          <Chip icon="square.grid.2x2.fill" label="Live" onPress={() => setGrid(true)} />
+          <Chip icon="film.stack" label="Clips" onPress={() => setClips(true)} />
+          <Chip icon="person.2.fill" label="People" onPress={() => setPeopleOpen(true)} />
+          <Chip icon="timelapse" label="Time-lapse" onPress={() => setTimelapse(true)} />
+        </View>
+      )}
       {blinkSignedOut(entities) && (
         <Card>
           <ThemedText type="smallBold" style={styles.error}>Blink signed out</ThemedText>
