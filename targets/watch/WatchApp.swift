@@ -223,7 +223,7 @@ struct ContentView: View {
           }
         }
       }
-      .navigationTitle(home.demo ? "Demo house" : "Home")
+      .navigationTitle("Home")
       .refreshable { await home.refresh() }
       .overlay { if home.loading && home.states.isEmpty { ProgressView() } }
     }
