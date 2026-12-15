@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
+import { router, useRootNavigationState } from 'expo-router';
 import type { HassEntity } from 'home-assistant-js-websocket';
-import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Platform, ScrollView, Settings, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CameraStrip } from '@/components/camera-strip';
 import { Chip } from '@/components/chip';
@@ -21,7 +21,15 @@ import { byDomain, camerasOf, name, useHA } from '@/ha';
 import { runScene } from '@/scenes';
 
 // An iPad gets the wall dashboard (unless it's turned off in Settings); the phone always gets its favourites list.
+// Screenshots: `xcrun simctl launch <device> <bundle id> -KestrelDemo YES -KestrelOpen /devices` opens that screen
+// without tapping (simctl openurl now asks "Open in Kestrel?" first). Launch arguments aren't saved.
+const launchPath = Platform.OS === 'ios' ? (Settings.get('KestrelOpen') as string | undefined) : undefined;
+
 export default function Home() {
+  const navReady = !!useRootNavigationState()?.key;
+  useEffect(() => {
+    if (launchPath && navReady) router.navigate(launchPath as never);
+  }, [navReady]);
   const [wall] = useWallDashboard();
   return wall ? <Wall /> : <HomeScreen />;
 }
