@@ -1,0 +1,8 @@
+{
+  "name": "kestrel-push-relay",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": { "test": "node test.js" },
+  "dependencies": { "firebase-functions": "^7.4.1", "firebase-admin": "^14.6.0" }
+}

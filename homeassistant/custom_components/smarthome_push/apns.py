@@ -90,6 +90,29 @@ class Apns:
         return resp.status_code, reason
 
 
+class Relay:
+    """Sends through Kestrel's relay instead of straight to Apple: the relay holds Kestrel's push key."""
+
+    def __init__(self, hass: HomeAssistant, url: str) -> None:
+        """Initialize."""
+        self.hass, self.url = hass, url
+
+    async def send(
+        self, device: str, body: dict[str, Any], collapse: str | None = None, live_activity: bool = False
+    ) -> tuple[int, str]:
+        """Same answer as Apns.send: the relay passes on Apple's status and reason."""
+        req = {"token": device, "body": body, "push_type": "liveactivity" if live_activity else "alert"}
+        if collapse:
+            req["collapse"] = collapse[:64]
+        resp = await get_async_client(self.hass).post(self.url, json=req, timeout=20)
+        if resp.status_code == 200:
+            return 200, ""
+        try:
+            return resp.status_code, resp.json().get("reason", "")
+        except ValueError:  # not the relay answering (Google's front end): no reason to give
+            return resp.status_code, ""
+
+
 def activity_start(message: str, camera: str, url: str, now: int) -> dict[str, Any]:
     """Starts the app's doorbell Live Activity (DoorbellAttributes in targets/widget/_shared/Doorbell.swift).
 

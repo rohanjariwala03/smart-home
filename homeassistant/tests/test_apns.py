@@ -9,7 +9,8 @@ import jwt
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "custom_components"))
-from smarthome_push.apns import ACTIVITY_MINUTES, activity_end, activity_start, check_key, payload  # noqa: E402
+from smarthome_push import apns  # noqa: E402
+from smarthome_push.apns import ACTIVITY_MINUTES, Relay, activity_end, activity_start, check_key, payload  # noqa: E402
 
 
 def test_payload_matches_companion_app_data() -> None:
@@ -76,3 +77,27 @@ def test_doorbell_live_activity() -> None:
     assert "sound" not in start["alert"]  # the doorbell's normal alert makes the sound
     end = activity_end(2000)["aps"]
     assert (end["event"], end["dismissal-date"], end["timestamp"]) == ("end", 2000, 2000)
+
+
+def test_relay_passes_apples_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What the relay (relay/functions/index.js) is sent, and Apple's status and reason handed back."""
+    import asyncio  # noqa: PLC0415
+
+    import httpx  # noqa: PLC0415
+
+    sent = []
+    answers = iter([httpx.Response(200, json={"reason": ""}), httpx.Response(410, json={"reason": "Unregistered"}), httpx.Response(503, text="<html>")])
+
+    class Client:
+        async def post(self, url, json, timeout):
+            sent.append((url, json))
+            return next(answers)
+
+    monkeypatch.setattr(apns, "get_async_client", lambda hass: Client())
+    relay = Relay(None, "https://relay")
+    body = {"aps": {"alert": {"body": "Hi"}}}
+    assert asyncio.run(relay.send("ab" * 32, body, "x" * 80)) == (200, "")
+    assert sent[0] == ("https://relay", {"token": "ab" * 32, "body": body, "push_type": "alert", "collapse": "x" * 64})
+    assert asyncio.run(relay.send("ab" * 32, body, live_activity=True)) == (410, "Unregistered")
+    assert sent[1][1]["push_type"] == "liveactivity" and "collapse" not in sent[1][1]
+    assert asyncio.run(relay.send("ab" * 32, body)) == (503, "")

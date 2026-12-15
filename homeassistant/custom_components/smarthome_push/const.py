@@ -7,3 +7,6 @@ CONF_KEY = "key"
 CONF_BUNDLE_ID = "bundle_id"
 CONF_SANDBOX = "sandbox"
 DEFAULT_BUNDLE_ID = "com.rohanjariwala.kestrel"
+CONF_RELAY = "relay"
+# Kestrel's push relay (relay/ in this repo): holds Kestrel's push key, so no Apple developer account is needed.
+RELAY_URL = "https://us-central1-kestrel-6cc42.cloudfunctions.net/push"
