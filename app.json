@@ -19,7 +19,8 @@
         "NSBonjourServices": [
           "_home-assistant._tcp"
         ],
-        "NSSupportsLiveActivities": true
+        "NSSupportsLiveActivities": true,
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
