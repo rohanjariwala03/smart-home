@@ -2,8 +2,16 @@
   "config": {
     "step": {
       "user": {
-        "title": "Smart Home app push",
-        "description": "Home Assistant sends alerts straight to Apple for the Smart Home app. Use the push key (.p8) from the Apple developer account the app is signed with: Certificates, Identifiers & Profiles › Keys.",
+        "title": "Kestrel push alerts",
+        "description": "How should Home Assistant reach your iPhone?",
+        "menu_options": {
+          "relay": "Kestrel relay (for the App Store app, nothing to set up)",
+          "own_key": "My own push key (for an app I build myself)"
+        }
+      },
+      "own_key": {
+        "title": "Your own push key",
+        "description": "For a copy of the app you build and sign yourself. Home Assistant sends alerts straight to Apple with the push key (.p8) from that Apple developer account: Certificates, Identifiers & Profiles › Keys.",
         "data": {
           "team_id": "Team ID",
           "key_id": "Key ID",

@@ -1,7 +1,7 @@
 """Smart Home app push: Home Assistant alerts sent straight to Apple for the Smart Home iPhone app.
 
 The app posts its APNs device token to /api/smarthome_push/devices; `notify.smart_home_app` sends to every
-registered phone. No relay in between: Home Assistant talks to Apple with the team's .p8 key.
+registered phone. Alerts go through Kestrel's relay (relay/ in this repo), or straight to Apple with your own team's .p8 key.
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .apns import ACTIVITY_MINUTES, GONE, Apns, activity_end
-from .const import CONF_BUNDLE_ID, CONF_KEY, CONF_KEY_ID, CONF_SANDBOX, CONF_TEAM_ID, DOMAIN
+from .apns import ACTIVITY_MINUTES, GONE, Apns, Relay, activity_end
+from .const import CONF_BUNDLE_ID, CONF_KEY, CONF_KEY_ID, CONF_RELAY, CONF_SANDBOX, CONF_TEAM_ID, DOMAIN, RELAY_URL
 
 TOKEN = vol.Match(r"^[0-9a-fA-F]{32,400}$")  # device and Live Activity tokens
 SNOOZED = "snoozed"  # kept in the devices store, next to the tokens
@@ -39,7 +39,7 @@ _LOGGER = logging.getLogger(__name__)
 class PushData:
     """What the notify service and the view share."""
 
-    apns: Apns
+    apns: Apns | Relay
     devices: dict[str, dict[str, Any]]  # token -> {name, registered_at}
     store: Store[dict[str, dict[str, Any]]]
     snoozed: dict[str, str] = field(default_factory=dict)  # alert tag or group -> until (ISO time)
@@ -62,8 +62,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     saved = await store.async_load() or {}
     snoozed = saved.pop(SNOOZED, {})
     starts = saved.pop(STARTS, {})
+    sender = (
+        Relay(hass, RELAY_URL)
+        if data.get(CONF_RELAY)
+        else Apns(hass, data[CONF_TEAM_ID], data[CONF_KEY_ID], data[CONF_KEY], data[CONF_BUNDLE_ID], data[CONF_SANDBOX])
+    )
     push = hass.data[DOMAIN] = PushData(
-        Apns(hass, data[CONF_TEAM_ID], data[CONF_KEY_ID], data[CONF_KEY], data[CONF_BUNDLE_ID], data[CONF_SANDBOX]),
+        sender,
         saved,
         store,
         snoozed,

@@ -83,13 +83,13 @@ Expo Go can't run this app because of its widget, watch and native audio parts.
 
 ### Push alerts
 
-Alerts go from Home Assistant straight to Apple, so they need a paid developer account:
+1. Copy `homeassistant/custom_components/smarthome_push` into your Home Assistant's `config/custom_components/` folder and restart Home Assistant.
+2. Add the **Smart Home app push** integration and choose **Kestrel relay**. There's nothing else to fill in.
+3. Open Kestrel on your iPhone and allow notifications. It registers itself with Home Assistant.
 
-1. On developer.apple.com, create a key with Apple Push Notifications service (Certificates, Identifiers & Profiles › Keys) and download the `.p8` file.
-2. Copy `homeassistant/custom_components/smarthome_push` into your Home Assistant's `config/custom_components/` folder and restart Home Assistant.
-3. Add the **Smart Home app push** integration and enter your Team ID, the key's ID, the contents of the `.p8` file and your bundle id. Turn on "Development build" for apps installed from Xcode.
+Apple only accepts alerts for Kestrel signed with Kestrel's push key, so the relay (in [`relay/`](relay)) holds that key and passes your Home Assistant's alerts on to Apple. It needs no account and stores nothing; Google Cloud, where it runs, keeps its usual request logs (time, IP address, result) for 30 days, never the alert itself. The pictures in alerts stay on your network; the alert only carries a link to them on your Home Assistant.
 
-The key stays in Home Assistant, never in the app or this repository.
+Building the app yourself? Choose **My own push key** instead: on developer.apple.com, create a key with Apple Push Notifications service (Certificates, Identifiers & Profiles › Keys), then enter your Team ID, the key's ID, the contents of the `.p8` file and your bundle id. Turn on "Development build" for apps installed from Xcode. The key stays in Home Assistant, never in the app or this repository.
 
 The same integration puts up the doorbell's Live Activity (iOS 17.2 or later). Turn the doorbell's alert on in the app's Cameras tab, choosing the Smart Home app as where alerts go. If you set the alert up before this feature existed, turn it off and on again so it picks it up. The Live Activity ends by itself after 3 minutes.
 
