@@ -34,9 +34,37 @@ struct WState: Decodable, Identifiable {
   }
 }
 
+/// A made-up home for App Review and screenshots, like the phone's demo house. Taps change it on the watch only.
+/// `-KestrelDemo YES` at launch opens it without tapping.
+enum WDemo {
+  // ponytail: camera stills hotlinked from Unsplash (free licence), as in the phone's demo house.
+  private static func still(_ id: String) -> String { "https://images.unsplash.com/photo-\(id)?w=600&q=70&auto=format&fit=crop" }
+  private static func s(_ id: String, _ state: String, _ name: String, picture: String? = nil, doorbell: Bool = false) -> WState {
+    let slug = picture == nil ? nil : "demo_" + id.split(separator: ".")[1]
+    return WState(entity_id: id, state: state, attributes: .init(
+      friendly_name: name, entity_picture: picture, snapshot_of: slug, proxy_slug: slug, camera_type: doorbell ? "doorbell" : nil))
+  }
+
+  static let states = [
+    s("camera.front_door", "idle", "Front Door", picture: still("1790465221331-c1fa6f9c64fb"), doorbell: true),
+    s("camera.living_room", "idle", "Living Room", picture: still("1671966550483-bed07f4c93b4")),
+    s("camera.backyard", "idle", "Backyard", picture: still("1558036117-15d82a90b9b1")),
+    s("light.ceiling_lights", "on", "Ceiling Lights"),
+    s("light.tv_backlight", "on", "TV Backlight"),
+    s("light.kitchen_pendants", "on", "Kitchen Pendants"),
+    s("light.floor_lamp", "off", "Floor Lamp"),
+    s("fan.bedroom_fan", "off", "Bedroom Fan"),
+    s("switch.coffee_maker", "off", "Coffee Maker"),
+    s("scene.movie_night", "", "Movie Night"),
+    s("scene.good_morning", "", "Good Morning"),
+    s("scene.bedtime", "", "Bedtime"),
+  ].sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+}
+
 @MainActor
 final class Home: ObservableObject {
   @Published var creds = Keychain.load()
+  @Published var demo = UserDefaults.standard.bool(forKey: "KestrelDemo") || UserDefaults.standard.bool(forKey: "demo")
   @Published var states: [WState] = []
   @Published var error: String?
   @Published var loading = false
@@ -45,6 +73,7 @@ final class Home: ObservableObject {
     NotificationCenter.default.addObserver(forName: .watchCreds, object: nil, queue: .main) { [weak self] note in
       MainActor.assumeIsolated {
         self?.creds = note.object as? WatchCreds
+        self?.setDemo(false)  // a real sign-in from the phone replaces the demo
         Task { await self?.refresh() }
       }
     }
@@ -64,7 +93,17 @@ final class Home: ObservableObject {
     return data
   }
 
+  func setDemo(_ on: Bool) {
+    UserDefaults.standard.set(on, forKey: "demo")
+    demo = on
+    states = on ? WDemo.states : []
+  }
+
   func refresh() async {
+    if demo {
+      if states.isEmpty { states = WDemo.states }
+      return
+    }
     guard creds != nil else { return WatchSync.shared.ask() }
     loading = true
     defer { loading = false }
@@ -78,6 +117,13 @@ final class Home: ObservableObject {
   }
 
   func call(_ domain: String, _ service: String, _ entity: String) async {
+    if demo {
+      if service == "toggle", let i = states.firstIndex(where: { $0.entity_id == entity }) {
+        let e = states[i]
+        states[i] = WState(entity_id: e.entity_id, state: e.isOn ? "off" : "on", attributes: e.attributes)
+      }
+      return
+    }
     _ = try? await request("/api/services/\(domain)/\(service)", body: ["entity_id": entity])
     await refresh()
   }
@@ -108,7 +154,9 @@ final class Home: ObservableObject {
   var scenes: [WState] { pinned(states.filter { $0.domain == "scene" || $0.domain == "script" }) }
 
   func picture(_ camera: WState) -> URL? {
-    guard let c = creds, let p = camera.attributes.entity_picture else { return nil }
+    guard let p = camera.attributes.entity_picture else { return nil }
+    if demo { return URL(string: p) }
+    guard let c = creds else { return nil }
     return URL(string: c.url + p)
   }
 }
@@ -131,8 +179,9 @@ struct ContentView: View {
   var body: some View {
     NavigationStack {
       List {
-        if home.creds == nil {
+        if home.creds == nil && !home.demo {
           Text("Open Kestrel on your iPhone to connect the watch.").font(.footnote)
+          Button("Try the demo house") { home.setDemo(true) }
         }
         if let error = home.error {
           Label(error, systemImage: "house.slash").font(.footnote).foregroundStyle(.secondary)
@@ -174,7 +223,7 @@ struct ContentView: View {
           }
         }
       }
-      .navigationTitle("Home")
+      .navigationTitle(home.demo ? "Demo house" : "Home")
       .refreshable { await home.refresh() }
       .overlay { if home.loading && home.states.isEmpty { ProgressView() } }
     }
