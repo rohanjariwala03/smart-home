@@ -1,7 +1,7 @@
 #!/bin/sh
 # Archives Kestrel for iPhone, iPad and Apple Watch and uploads it to App Store Connect.
 # Needs Xcode signed in to the Apple account (Xcode › Settings › Accounts) and APPLE_TEAM_ID and BUNDLE_ID in .env.local.
-# Pass --no-upload to stop after making the .ipa in ios/build.
+# Pass --no-upload to stop after making the .ipa in ios/release.
 set -e
 cd "$(dirname "$0")/.."
 TEAM=${APPLE_TEAM_ID:-$(sed -n 's/^\(export \)\{0,1\}APPLE_TEAM_ID=//p' .env.local 2>/dev/null | tr -d "\"'\r" | head -n1)}
@@ -12,12 +12,12 @@ BUILD=$(date +%Y%m%d%H%M)
 
 npx expo prebuild -p ios
 plutil -replace CFBundleVersion -string "$BUILD" ios/Kestrel/Info.plist
-rm -rf ios/build
+rm -rf ios/release
 xcodebuild archive -workspace ios/Kestrel.xcworkspace -scheme Kestrel -configuration Release -destination 'generic/platform=iOS' \
-  -archivePath ios/build/Kestrel.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
+  -archivePath ios/release/Kestrel.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
   -allowProvisioningUpdates -quiet
 
-cat > ios/build/export.plist <<PLIST
+cat > ios/release/export.plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -26,6 +26,6 @@ cat > ios/build/export.plist <<PLIST
   <key>teamID</key><string>$TEAM</string>
 </dict></plist>
 PLIST
-xcodebuild -exportArchive -archivePath ios/build/Kestrel.xcarchive -exportOptionsPlist ios/build/export.plist \
-  -exportPath ios/build -allowProvisioningUpdates -quiet
-[ "$DEST" = upload ] && echo "Uploaded. It shows in App Store Connect › Kestrel › TestFlight after processing (about 15 minutes)." || ls ios/build/*.ipa
+xcodebuild -exportArchive -archivePath ios/release/Kestrel.xcarchive -exportOptionsPlist ios/release/export.plist \
+  -exportPath ios/release -allowProvisioningUpdates -quiet
+[ "$DEST" = upload ] && echo "Uploaded. It shows in App Store Connect › Kestrel › TestFlight after processing (about 15 minutes)." || ls ios/release/*.ipa
