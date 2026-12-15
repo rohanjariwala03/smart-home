@@ -15,7 +15,7 @@
           "NSAllowsLocalNetworking": true
         },
         "NSLocalNetworkUsageDescription": "Connects to Home Assistant on your home network.",
-        "NSMicrophoneUsageDescription": "Lets you talk through your Blink cameras.",
+        "NSMicrophoneUsageDescription": "Lets you talk through your cameras with hold-to-talk.",
         "NSBonjourServices": [
           "_home-assistant._tcp"
         ],
@@ -61,7 +61,7 @@
         {
           "photosPermission": "Pick photos of people so the cameras can recognize them. The photos stay on your Home Assistant.",
           "cameraPermission": false,
-          "microphonePermission": false
+          "microphonePermission": "Lets you talk through your cameras with hold-to-talk."
         }
       ],
       "expo-notifications",
