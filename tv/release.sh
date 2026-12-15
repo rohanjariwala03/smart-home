@@ -10,8 +10,9 @@ DEST=upload; [ "$1" = "--no-upload" ] && DEST=export
 
 rm -rf build
 # The build number is the time, so every upload is newer than the last.
+# The archive is unsigned: signing it would need an Apple TV registered to the team. The export signs it for the App Store.
 xcodebuild archive -project KestrelTV.xcodeproj -scheme KestrelTV -destination 'generic/platform=tvOS' \
-  -archivePath build/KestrelTV.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" \
+  -archivePath build/KestrelTV.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M)" CODE_SIGNING_ALLOWED=NO \
   -allowProvisioningUpdates -quiet
 
 cat > build/export.plist <<EOF
