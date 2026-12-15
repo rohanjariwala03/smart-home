@@ -1,6 +1,6 @@
 # Kestrel
 
-A native iPhone and iPad app for [Home Assistant](https://www.home-assistant.io). It talks straight to your Home Assistant over your home network: no account, no cloud service, no analytics.
+A native iPhone, iPad, Apple Watch and Apple TV app for [Home Assistant](https://www.home-assistant.io). It talks straight to your Home Assistant over your home network: no account, no analytics, and no cloud service except an optional relay for push alerts.
 
 <p>
   <img src="docs/screenshots/iphone-home.png" alt="Home tab on iPhone" height="420">
@@ -23,18 +23,22 @@ If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/rohanj
 - **Add and remove devices** without the Home Assistant app, including Matter pairing codes.
 - **iPad wall dashboard** for a tablet by the door.
 - **Home-screen and Lock Screen widgets, a Control Center toggle, Siri and Shortcuts, and an Apple Watch app.**
+- **Apple TV app** with your cameras, lights and scenes on the big screen (in [`tv/`](tv)).
 - Dark mode, large text and VoiceOver.
 
 Nothing is hard-coded: devices come from Home Assistant by type, so whatever you add there shows up in the app.
 
-## What you need
+## Get it
+
+- **App Store:** free, for iPhone, iPad, Apple Watch and Apple TV. It's with Apple for review now; [the Kestrel page](https://rohanjariwala.web.app/kestrel/) has the link once it's out. You need Home Assistant reachable from your phone and iOS 18 or later.
+- **Build it yourself:** the steps below.
+
+## What you need to build it
 
 - Home Assistant, reachable from your iPhone on your home Wi-Fi.
 - A Mac with Xcode and Node.js.
 - An Apple developer account. A free account can install the app on your own iPhone, but it has to be reinstalled every 7 days and can't receive push alerts. The paid Apple Developer Program ($99/year) removes both limits.
 - An iPhone or iPad on iOS 18 or later.
-
-The app isn't on the App Store, so you build it yourself.
 
 ## Install
 
@@ -104,6 +108,7 @@ The app only talks to the address you give it. To use it away from home, put you
 - Your token is stored only in the iOS Keychain and is never logged or sent anywhere except your Home Assistant.
 - The widget, Siri and the watch use a copy in a keychain group only this app can read.
 - Camera, Alexa and Govee accounts stay in Home Assistant.
+- Push alerts go from your Home Assistant through Kestrel's relay (or straight to Apple with your own key); see [Push alerts](#push-alerts). The app itself never talks to the relay.
 
 ## For developers
 
