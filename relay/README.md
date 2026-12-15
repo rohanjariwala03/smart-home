@@ -12,8 +12,8 @@ One-time setup, in a Firebase project on the Blaze plan:
 
 ```sh
 cd relay/functions && npm install && cd ..
-npx firebase-tools functions:secrets:set APNS_KEY --project kestrel-push   # paste the whole .p8 file
-npx firebase-tools deploy --only functions --project kestrel-push          # asks for APNS_KEY_ID once
+npx firebase-tools functions:secrets:set APNS_KEY --project kestrel-6cc42   # paste the whole .p8 file
+npx firebase-tools deploy --only functions --project kestrel-6cc42          # asks for APNS_KEY_ID once
 ```
 
 `homeassistant/custom_components/smarthome_push/const.py` has the function's address (`RELAY_URL`).
