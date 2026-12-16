@@ -927,26 +927,29 @@ export function useAnnounce() {
 }
 
 /** The phone's notify actions from the HA companion app (notify.mobile_app_<phone>), if it's installed. */
-/** Shown where alerts can't be turned on yet: Home Assistant has no way to reach this phone. */
-export const NO_ALERTS =
-  'Alerts need a way to reach this phone: install Kestrel push in Home Assistant (from HACS; see github.com/rohanjariwala03/ha-kestrel-push), or install the Home Assistant app on this phone and sign in.';
-
 export function useNotifyServices() {
   const { conn } = useHA();
   const [found, setFound] = useState<string[]>([]);
   useEffect(() => {
     if (!conn) return;
-    getServices(conn).then(
-      // This app's own alerts (github.com/rohanjariwala03/ha-kestrel-push) first, then the companion app's.
-      (all) =>
-        setFound(
-          Object.keys(all.notify ?? {})
-            .filter((s) => s === 'smart_home_app' || s.startsWith('mobile_app_'))
-            .sort((a, b) => Number(b === 'smart_home_app') - Number(a === 'smart_home_app'))
-            .map((s) => `notify.${s}`),
-        ),
-      () => {},
-    );
+    const load = () =>
+      getServices(conn).then(
+        // This app's own alerts (github.com/rohanjariwala03/ha-kestrel-push) first, then the companion app's.
+        (all) =>
+          setFound(
+            Object.keys(all.notify ?? {})
+              .filter((s) => s === 'smart_home_app' || s.startsWith('mobile_app_'))
+              .sort((a, b) => Number(b === 'smart_home_app') - Number(a === 'smart_home_app'))
+              .map((s) => `notify.${s}`),
+          ),
+        () => {},
+      );
+    load();
+    // Kestrel push set up (here or in Home Assistant) or a phone added to the companion app: no restart needed.
+    const unsub = conn.subscribeEvents<{ data: { domain: string } }>((e) => e.data.domain === 'notify' && load(), 'service_registered');
+    return () => {
+      unsub.then((u) => u(), () => {});
+    };
   }, [conn]);
   return found;
 }

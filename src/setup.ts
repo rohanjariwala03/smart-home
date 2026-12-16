@@ -53,6 +53,9 @@ async function rest(creds: Creds, method: string, path = '', body?: object) {
   if (res.status === 401) throw new Error(ADMIN_ONLY);
   const json = await res.json().catch(() => ({}));
   // 400 with `errors` = the form rejected the input; the caller shows it on the form.
+  // Downloaded from HACS but Home Assistant not restarted yet (or not downloaded at all).
+  if (json.message === 'Invalid handler specified')
+    throw new Error('Home Assistant doesn’t have this integration yet. If you just downloaded it in HACS, restart Home Assistant, then try again.');
   if (!res.ok && !json.errors) throw new Error(json.message ?? `Home Assistant returned ${res.status}`);
   return json;
 }

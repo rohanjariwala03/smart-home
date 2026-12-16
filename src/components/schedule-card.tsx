@@ -3,7 +3,8 @@ import type { HassEntity } from 'home-assistant-js-websocket';
 import { useRef, useState } from 'react';
 import { Alert, Button, Pressable, StyleSheet, Switch, View } from 'react-native';
 
-import { leftOpenId, NO_ALERTS, removeAutomation, setLeftOpenAlert, useAutomation, useAutomationConfig, useNotifyServices } from '@/automations';
+import { leftOpenId, removeAutomation, setLeftOpenAlert, useAutomation, useAutomationConfig, useNotifyServices } from '@/automations';
+import { AlertsSetup } from '@/components/alerts-setup';
 import { Chip } from '@/components/chip';
 import { guarded } from '@/components/device-tile';
 import { Card } from '@/components/screen';
@@ -237,9 +238,13 @@ function LeftOpen({ entity }: { entity: HassEntity }) {
   return (
     <>
       <ThemedText type="smallBold">{lock ? 'Left unlocked' : 'Left open'}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {notify ? `Sends this phone an alert when it’s been ${lock ? 'unlocked' : 'open'} this long.` : NO_ALERTS}
-      </ThemedText>
+      {notify ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Sends this phone an alert when it’s been {lock ? 'unlocked' : 'open'} this long.
+        </ThemedText>
+      ) : (
+        <AlertsSetup />
+      )}
       {(notify || auto) && (
         <View style={styles.wrap}>
           <Chip label="Off" selected={!auto} onPress={() => set()} />
