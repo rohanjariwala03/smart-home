@@ -6,6 +6,7 @@ import { Appearance, useColorScheme } from 'react-native';
 
 import AppTabs from '@/components/app-tabs';
 import { HalloweenSounds } from '@/components/halloween';
+import { Welcome } from '@/components/welcome';
 import { DEMO_FAVOURITES, isDemo } from '@/demo';
 import { useFavourites } from '@/favourites';
 import { HAProvider, useHA } from '@/ha';
@@ -28,20 +29,18 @@ export default function TabLayout() {
         <AppTabs />
         <Push />
         <FirstRun />
+        <Welcome />
         {isPad && <HalloweenSounds />}
       </HAProvider>
     </ThemeProvider>
   );
 }
 
-/** Nothing to show until Home Assistant is set up: open Settings, where the app is already looking for it. */
+/** Starter pins for the demo house and for a newly connected Home Assistant. (Before that, Welcome covers the tabs.) */
 function FirstRun() {
   const { status, creds, entities, devices: registry, areas } = useHA();
   const demo = isDemo(creds);
   const { favourites, save } = useFavourites();
-  useEffect(() => {
-    if (status === 'no-config') setTimeout(() => router.navigate('/settings'));
-  }, [status]);
   // The demo house opens with a few things pinned, so Home isn't empty.
   useEffect(() => {
     if (demo && favourites?.length === 0) {
