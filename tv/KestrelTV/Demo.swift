@@ -26,6 +26,11 @@ enum Demo {
     e("lock.front_door", "unlocked", "Front Door"),
     e("cover.garage_door", "open", "Garage Door", ["device_class": .string("garage")]),
     e("cover.living_room_blinds", "closed", "Living Room Blinds", ["device_class": .string("blind")]),
+    e("binary_sensor.back_door", "off", "Back Door", ["device_class": .string("door")]),
+    e("binary_sensor.kitchen_window", "on", "Kitchen Window", ["device_class": .string("window")]),
+    e("binary_sensor.basement_leak", "off", "Basement Leak", ["device_class": .string("moisture")]),
+    e("sensor.bedroom_temperature", "20.5", "Bedroom Temperature", ["device_class": .string("temperature"), "unit_of_measurement": .string("°C")]),
+    e("sensor.bedroom_humidity", "41", "Bedroom Humidity", ["device_class": .string("humidity"), "unit_of_measurement": .string("%")]),
   ].map { ($0.entity_id, $0) })
 
   static var events: [Event] {
