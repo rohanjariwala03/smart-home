@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { File, Paths } from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import {
@@ -11,7 +12,7 @@ import {
   type HassEntities,
   type HassEntity,
 } from 'home-assistant-js-websocket';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, AppState } from 'react-native';
 
 import { pickAddress } from '@/pick-address';
@@ -96,6 +97,17 @@ async function loadRegistry(conn: Connection) {
 
 const EMPTY = { areas: {}, devices: {} };
 
+// The home as it was when the app last went to the background, so the next launch shows it at once instead of an
+// empty screen while connecting. In Caches: not in iCloud backups (camera pictures' URLs carry access tokens), and
+// iOS may clear it, which only costs one slow launch.
+const LAST = new File(Paths.cache, 'last-home.json');
+type Last = { url: string; entities: HassEntities; registry: typeof EMPTY };
+const forget = () => {
+  try {
+    if (LAST.exists) LAST.delete();
+  } catch {}
+};
+
 const Ctx = createContext<HA | null>(null);
 
 export function useHA() {
@@ -128,11 +140,34 @@ export function HAProvider({ children }: { children: ReactNode }) {
     : live;
 
   useEffect(() => {
-    SecureStore.getItemAsync(KEY).then((v) => {
+    SecureStore.getItemAsync(KEY).then(async (v) => {
       const saved: Creds | null = v ? JSON.parse(v) : null;
-      if (saved) shareWithWidget(saved);
+      if (saved) {
+        shareWithWidget(saved);
+        // Before setCreds, so the first screen already has it; the live states replace it as soon as they arrive.
+        const last: Last | undefined = await LAST.text().then(JSON.parse, () => undefined);
+        if (last?.url === saved.url) {
+          setEntities((now) => (Object.keys(now).length ? now : last.entities));
+          setRegistry((now) => (Object.keys(now.devices).length ? now : last.registry));
+        }
+      }
       setCreds(saved);
     });
+  }, []);
+
+  // Saved when the app leaves the foreground (also on the way to being swiped away), not on every state change.
+  const latest = useRef<Last | null>(null);
+  useEffect(() => {
+    latest.current = creds && demo === false && Object.keys(entities).length ? { url: creds.url, entities, registry } : null;
+  }, [creds, demo, entities, registry]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active' || !latest.current) return;
+      try {
+        LAST.write(JSON.stringify(latest.current));
+      } catch {}
+    });
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {
@@ -220,6 +255,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
     setDemo(false); // signing in to a real Home Assistant leaves the demo house
     await SecureStore.setItemAsync(KEY, JSON.stringify(next));
     shareWithWidget(next);
+    if (next.url !== creds?.url) forget();
     setConn(null);
     setError(undefined);
     setEntities({});
@@ -230,6 +266,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await SecureStore.deleteItemAsync(KEY);
+    forget();
     await SecureStore.deleteItemAsync('ha-widget', SHARED_KEYCHAIN).catch(() => {}); // the watch hears of it via WatchSync
     // Apple then refuses this phone's push token, so Home Assistant drops it; signing in again registers a new one.
     Notifications.unregisterForNotificationsAsync().catch(() => {});
