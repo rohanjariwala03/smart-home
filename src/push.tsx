@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 
+import { useNotifyServices } from '@/automations';
 import { byDomain, unavailable, useHA } from '@/ha';
 
 // Alerts sent by Home Assistant straight to Apple (github.com/rohanjariwala03/ha-kestrel-push), as
@@ -49,6 +50,7 @@ const go = (target?: string) => {
 /** Registers this phone with Home Assistant and acts on a tapped alert or its buttons. */
 export function Push() {
   const { creds, call, entities, status } = useHA();
+  const kestrel = useNotifyServices().includes('notify.smart_home_app');
   const last = Notifications.useLastNotificationResponse();
   const handled = useRef<string>(undefined);
 
@@ -58,14 +60,14 @@ export function Push() {
       const { granted } = await Notifications.requestPermissionsAsync();
       if (!granted) return;
       const { data: token } = await Notifications.getDevicePushTokenAsync();
-      // Every launch: Apple can change the token, and Home Assistant drops ones Apple rejects.
+      // Every launch (Apple can change the token, and Home Assistant drops ones Apple rejects) and once Kestrel push is set up.
       await fetch(`${creds.url}/api/smarthome_push/devices`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${creds.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, name: Device.deviceName ?? 'iPhone' }),
       });
     })().catch(() => {}); // not set up in Home Assistant yet, or offline: alerts keep going wherever they went
-  }, [creds]);
+  }, [creds, kestrel]);
 
   useEffect(() => {
     // Also covers the tap that launched the app. Buttons wait for the connection; each response runs once.

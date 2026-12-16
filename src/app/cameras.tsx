@@ -21,8 +21,8 @@ import {
   useAutomationConfig,
   useNotifyServices,
   type SmartKind,
-  NO_ALERTS,
 } from '@/automations';
+import { AlertsSetup } from '@/components/alerts-setup';
 import { AlertRows } from '@/components/announce-settings';
 import { ArmingCard, DoorbellTvCard, MotionLightCard } from '@/components/camera-automations';
 import { Chip } from '@/components/chip';
@@ -422,9 +422,7 @@ function MotionAlerts({ camera, motion, notify, slug, doorbell, events, vision }
 
   if (!notify)
     return (
-      <ThemedText type="small" themeColor="textSecondary">
-        {NO_ALERTS}
-      </ThemedText>
+      <AlertsSetup />
     );
 
   const on = auto?.state === 'on';

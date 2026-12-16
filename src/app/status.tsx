@@ -18,8 +18,8 @@ import {
   watched,
   watchedOf,
   without,
-  NO_ALERTS,
 } from '@/automations';
+import { AlertsSetup } from '@/components/alerts-setup';
 import { stateText } from '@/components/device-sheet';
 import { EnergyCard } from '@/components/energy-card';
 import { Card, Disclosure, Screen } from '@/components/screen';
@@ -346,7 +346,7 @@ function HealthAlerts() {
         <Switch value={!!auto} disabled={!notify.length} onValueChange={toggle} />
       </View>
       {!notify.length && (
-        <ThemedText type="small" themeColor="textSecondary">{NO_ALERTS}</ThemedText>
+        <AlertsSetup />
       )}
       <ThemedText type="small" themeColor="textSecondary">
         If Home Assistant itself stops, it can’t send alerts. This screen shows it as not connected.
