@@ -929,7 +929,7 @@ export function useAnnounce() {
 /** The phone's notify actions from the HA companion app (notify.mobile_app_<phone>), if it's installed. */
 /** Shown where alerts can't be turned on yet: Home Assistant has no way to reach this phone. */
 export const NO_ALERTS =
-  'Alerts need a way to reach this phone: add the Kestrel app push integration to Home Assistant (see the README on GitHub), or install the Home Assistant app on this phone and sign in.';
+  'Alerts need a way to reach this phone: install Kestrel push in Home Assistant (from HACS; see github.com/rohanjariwala03/ha-kestrel-push), or install the Home Assistant app on this phone and sign in.';
 
 export function useNotifyServices() {
   const { conn } = useHA();
@@ -937,7 +937,7 @@ export function useNotifyServices() {
   useEffect(() => {
     if (!conn) return;
     getServices(conn).then(
-      // This app's own alerts (homeassistant/custom_components/smarthome_push) first, then the companion app's.
+      // This app's own alerts (github.com/rohanjariwala03/ha-kestrel-push) first, then the companion app's.
       (all) =>
         setFound(
           Object.keys(all.notify ?? {})

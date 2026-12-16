@@ -7,7 +7,7 @@ import { Alert } from 'react-native';
 
 import { byDomain, unavailable, useHA } from '@/ha';
 
-// Alerts sent by Home Assistant straight to Apple (homeassistant/custom_components/smarthome_push), as
+// Alerts sent by Home Assistant straight to Apple (github.com/rohanjariwala03/ha-kestrel-push), as
 // notify.smart_home_app. The app hands Home Assistant its APNs token; tapping an alert opens its `url`. Camera
 // alerts carry buttons: Live view, Snooze 1 hour (that camera, held back in Home Assistant), Disarm cameras.
 // Each opens the app for a moment: on iOS, Expo runs no app code for a button tapped in the background.
