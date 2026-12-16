@@ -42,8 +42,9 @@ final class WatchSync: NSObject, WCSessionDelegate {
   private var payload: [String: Any]? { HA.creds().map { ["url": $0.url, "token": $0.token, "favourites": HA.favourites()] } }
 
   private func push(_ session: WCSession) {
-    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled, let payload else { return }
-    try? session.updateApplicationContext(payload)
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+    // Signed out on the phone: the watch forgets its copy too.
+    try? session.updateApplicationContext(payload ?? ["signedOut": true])
   }
 
   // The watch app was just installed, or asks because it has nothing (this can wake the phone app).
@@ -63,6 +64,12 @@ final class WatchSync: NSObject, WCSessionDelegate {
   func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) { store(context) }
 
   private func store(_ context: [String: Any]) {
+    if context["signedOut"] as? Bool == true {
+      guard Keychain.load() != nil else { return }  // nothing to forget: leave the demo, if any, alone
+      Keychain.delete()
+      DispatchQueue.main.async { NotificationCenter.default.post(name: .watchCreds, object: nil) }
+      return
+    }
     guard let url = context["url"] as? String, let token = context["token"] as? String else { return }
     let creds = WatchCreds(url: url, token: token)
     Keychain.save(creds)
@@ -83,6 +90,8 @@ enum Keychain {
     SecItemDelete(base as CFDictionary)
     SecItemAdd(base.merging([kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]) { $1 } as CFDictionary, nil)
   }
+
+  static func delete() { SecItemDelete(base as CFDictionary) }
 
   static func load() -> WatchCreds? {
     var out: CFTypeRef?

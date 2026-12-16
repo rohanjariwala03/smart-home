@@ -20,7 +20,7 @@ import { signIn } from '@/sign-in';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function SettingsScreen() {
-  const { creds, saved, away, conn, status, error, entities, save } = useHA();
+  const { creds, saved, away, conn, status, error, entities, save, signOut } = useHA();
   const demo = isDemo(creds);
   const { favourites, save: saveFavourites } = useFavourites();
   const exitDemo = () => {
@@ -166,6 +166,24 @@ export default function SettingsScreen() {
           The token is stored in the iOS Keychain. Adding devices needs an admin user; for control only, a non-admin
           user is safer.
         </ThemedText>
+        {creds && !demo && (
+          <View style={styles.chips}>
+            <Chip
+              icon="rectangle.portrait.and.arrow.right"
+              label="Sign out"
+              onPress={() =>
+                Alert.alert(
+                  'Sign out of Home Assistant?',
+                  'Kestrel forgets this Home Assistant and its login on this iPhone, its widgets and your Apple Watch, and stops sending its alerts here. Nothing in Home Assistant changes.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Sign out', style: 'destructive', onPress: signOut },
+                  ],
+                )
+              }
+            />
+          </View>
+        )}
       </Disclosure>
       <GoveeSettings />
     </Card>

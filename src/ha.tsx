@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import {
   callService,
@@ -40,6 +41,8 @@ type HA = {
   /** entity_id → the physical device it belongs to (same source as areas). */
   devices: Record<string, Device>;
   save: (creds: Creds) => Promise<void>;
+  /** Forget this Home Assistant on this phone, its widgets and the watch; alerts to this phone stop. */
+  signOut: () => Promise<void>;
   /** Re-read rooms and devices, e.g. after renaming or moving one. */
   reloadRegistry: () => void;
   /** Resolves false if HA refused (the user has already been told). */
@@ -225,6 +228,19 @@ export function HAProvider({ children }: { children: ReactNode }) {
     setCreds(next);
   };
 
+  const signOut = async () => {
+    await SecureStore.deleteItemAsync(KEY);
+    await SecureStore.deleteItemAsync('ha-widget', SHARED_KEYCHAIN).catch(() => {}); // the watch hears of it via WatchSync
+    // Apple then refuses this phone's push token, so Home Assistant drops it; signing in again registers a new one.
+    Notifications.unregisterForNotificationsAsync().catch(() => {});
+    setConn(null);
+    setError(undefined);
+    setEntities({});
+    setRegistry(EMPTY);
+    setActive(undefined);
+    setCreds(null);
+  };
+
   // Entity state only changes when HA reports it; switches show the pending position meanwhile (src/optimistic.ts).
   const call = async (domain: string, service: string, data: object) => {
     if (!conn) return false;
@@ -250,6 +266,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
         entities: demoState,
         ...DEMO_REGISTRY,
         save,
+        signOut,
         call: async (domain, service, data) => {
           setDemoState((all) => demoCall(all, domain, service, data as Record<string, unknown>));
           return true;
@@ -266,6 +283,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
         entities,
         ...registry,
         save,
+        signOut,
         call,
         reloadRegistry: () => conn && loadRegistry(conn).then(setRegistry, () => {}),
       };
