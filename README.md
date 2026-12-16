@@ -82,22 +82,22 @@ Expo Go can't run this app because of its widget, watch and native audio parts.
 |---|---|
 | Cameras, live view, talk-back, clips, face alerts | [Local Camera Vision](https://github.com/rohanjariwala03/ha-local-camera-vision) (HACS) |
 | Echo announcements | [Alexa Media Player](https://github.com/alandtse/alexa_media_player) (HACS) |
-| Phone alerts with pictures | The `smarthome_push` integration in [`homeassistant/custom_components`](homeassistant/custom_components/smarthome_push) (see below) |
+| Phone alerts with pictures | [Kestrel push](https://github.com/rohanjariwala03/ha-kestrel-push) (HACS, see below) |
 | Govee scenes, music mode and DreamView | A Govee API key, entered in the app's Settings |
 
 ### Push alerts
 
-1. Copy `homeassistant/custom_components/smarthome_push` into your Home Assistant's `config/custom_components/` folder and restart Home Assistant.
-2. Add the **Smart Home app push** integration and choose **Kestrel relay**. There's nothing else to fill in.
+1. Install [Kestrel push](https://github.com/rohanjariwala03/ha-kestrel-push) through HACS (⋮ › Custom repositories, add the repository as an Integration) and restart Home Assistant.
+2. Add the **Kestrel push** integration and choose **Kestrel relay**. There's nothing else to fill in.
 3. Open Kestrel on your iPhone and allow notifications. It registers itself with Home Assistant.
 
 Apple only accepts alerts for Kestrel signed with Kestrel's push key, so the relay (in [`relay/`](relay)) holds that key and passes your Home Assistant's alerts on to Apple. It needs no account and stores nothing; Google Cloud, where it runs, keeps its usual request logs (time, IP address, result) for 30 days, never the alert itself. The pictures in alerts stay on your network; the alert only carries a link to them on your Home Assistant.
 
 Building the app yourself? Choose **My own push key** instead: on developer.apple.com, create a key with Apple Push Notifications service (Certificates, Identifiers & Profiles › Keys), then enter your Team ID, the key's ID, the contents of the `.p8` file and your bundle id. Turn on "Development build" for apps installed from Xcode. The key stays in Home Assistant, never in the app or this repository.
 
-The same integration puts up the doorbell's Live Activity (iOS 17.2 or later). Turn the doorbell's alert on in the app's Cameras tab, choosing the Smart Home app as where alerts go. If you set the alert up before this feature existed, turn it off and on again so it picks it up. The Live Activity ends by itself after 3 minutes.
+The same integration puts up the doorbell's Live Activity (iOS 17.2 or later). Turn the doorbell's alert on in the app's Cameras tab. If you set the alert up before this feature existed, turn it off and on again so it picks it up. The Live Activity ends by itself after 3 minutes.
 
-If you update the app, also copy the `smarthome_push` folder to Home Assistant again and restart it, so both sides match.
+HACS tells you when Kestrel push has an update; keep it up to date along with the app, so both sides match.
 
 ## Using it away from home
 

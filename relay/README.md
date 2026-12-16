@@ -16,6 +16,6 @@ npx firebase-tools functions:secrets:set APNS_KEY --project kestrel-6cc42   # pa
 npx firebase-tools deploy --only functions --project kestrel-6cc42          # asks for APNS_KEY_ID once
 ```
 
-`homeassistant/custom_components/smarthome_push/const.py` has the function's address (`RELAY_URL`).
+`custom_components/smarthome_push/const.py` in github.com/rohanjariwala03/ha-kestrel-push has the function's address (`RELAY_URL`).
 
 Test: `node functions/test.js`.

@@ -28,7 +28,7 @@ generated, so configure it through `app.json` and config plugins, not by hand.
 
 ## Later (not needed for the first beta)
 
-- [ ] **Alerts.** Push goes through the Home Assistant custom integration in `homeassistant/custom_components`
+- [ ] **Alerts.** Push goes through the Home Assistant custom integration in github.com/rohanjariwala03/ha-kestrel-push
   (`smarthome_push`), which talks to Apple (APNs). Android needs Firebase Cloud Messaging: register the FCM token in
   `src/push.tsx` and teach the integration to send through FCM. Until then, Home Assistant's own Companion app can
   send Android alerts.

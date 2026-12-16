@@ -3,7 +3,7 @@ import Foundation
 
 // The doorbell's Live Activity: "Someone's at the door" on the Lock Screen and in the Dynamic Island, tap for live
 // view. Home Assistant starts it with a push when the doorbell rings (push-to-start), and ends it a few minutes later
-// with a push to the activity's own token (homeassistant/custom_components/smarthome_push). The app's only job is to
+// with a push to the activity's own token (github.com/rohanjariwala03/ha-kestrel-push). The app's only job is to
 // hand Home Assistant those two tokens; iOS wakes the app in the background to deliver the second one.
 // The widget extension draws it (DoorbellLiveActivity in Widget.swift); this file is compiled into both.
 
