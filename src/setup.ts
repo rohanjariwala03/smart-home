@@ -128,7 +128,8 @@ export function useDiscovered() {
     };
   }, [conn]);
 
-  const list = Object.values(found);
+  // Only while connected: after signing out (or in the demo) the last Home Assistant's flows must not linger.
+  const list = conn ? Object.values(found) : [];
   const tr = useTranslations(list.map((f) => f.handler));
   return list.map((flow) => {
     const p = flow.context.title_placeholders;
