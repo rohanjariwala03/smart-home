@@ -7,6 +7,7 @@ import { CameraStrip } from '@/components/camera-strip';
 import { Chip } from '@/components/chip';
 import { active, allDevices, domainOf, GAP, ICONS, Placeholders, Tile, tileWidth } from '@/components/device-tile';
 import { DeviceSheet } from '@/components/device-sheet';
+import { roomOf, RoomSection } from '@/components/room-section';
 import { FavouritesSheet } from '@/components/favourites-sheet';
 import { HalloweenCard, halloweenSeason } from '@/components/halloween';
 import { RightNow } from '@/components/right-now';
@@ -16,6 +17,7 @@ import { ThermostatCard } from '@/components/thermostat';
 import { useGreeting, useWallDashboard, Wall } from '@/components/wall';
 import { WeatherCard } from '@/components/weather';
 import { Spacing } from '@/constants/theme';
+import { roomReadings } from '@/climate';
 import { useFavourites } from '@/favourites';
 import { byDomain, camerasOf, name, useHA } from '@/ha';
 import { runScene } from '@/scenes';
@@ -37,7 +39,7 @@ export default function Home() {
 // The thermostat, then only what you've starred: cameras, scenes and devices. Everything else is on the Devices and
 // Cameras tabs.
 function HomeScreen() {
-  const { conn, call, entities, devices: registry, status } = useHA();
+  const { conn, call, entities, devices: registry, areas, status } = useHA();
   const { favourites } = useFavourites();
   const [detail, setDetail] = useState<string>();
   const [editing, setEditing] = useState(false);
@@ -53,6 +55,10 @@ function HomeScreen() {
   const scenes = pinned.filter((e) => ['scene', 'script'].includes(domainOf(e)));
   const thermostat = byDomain(entities, 'climate')[0];
   const devices = pinned.filter((e) => !isCamera(e) && !scenes.includes(e) && e !== thermostat);
+  // Whole rooms pinned from Devices (☆ by a room's name) or the favourites editor: always every device in them.
+  const rooms = (favourites ?? []).flatMap((id) => roomOf(id) ?? []);
+  const everything = allDevices(entities, registry);
+  const readings = roomReadings(entities, registry, areas);
   // Favourites are known before their states arrive: grey tiles hold their places meanwhile.
   const loading = !Object.keys(entities).length && ['loading', 'connecting', 'disconnected'].includes(status);
 
@@ -66,11 +72,12 @@ function HomeScreen() {
       {halloweenSeason() && <HalloweenCard />}
       <RightNow skip={favourites} />
 
-      {favourites && pinned.length === 0 && !loading && (
+      {favourites && pinned.length === 0 && rooms.length === 0 && !loading && (
         <Card>
           <ThemedText type="smallBold">Pin what you use most</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Star cameras, devices and scenes to see them here. Everything else stays on the Devices and Cameras tabs.
+            Star cameras, devices, scenes and whole rooms to see them here. Everything else stays on the Devices and
+            Cameras tabs.
           </ThemedText>
           <View style={styles.row}>
             <Chip icon="star.fill" label="Choose favourites" onPress={() => setEditing(true)} />
@@ -107,6 +114,17 @@ function HomeScreen() {
           ))}
         </View>
       )}
+
+      {rooms.map((room) => (
+        <RoomSection
+          key={room}
+          room={room}
+          devices={everything.filter((e) => areas[e.entity_id] === room)}
+          reading={readings[room]}
+          pinnable
+          onSettings={setDetail}
+        />
+      ))}
 
       {editing && <FavouritesSheet onClose={() => setEditing(false)} />}
       {detail && entities[detail] && <DeviceSheet entity={entities[detail]} onClose={() => setDetail(undefined)} />}

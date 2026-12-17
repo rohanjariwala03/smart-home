@@ -4,6 +4,7 @@ import type { HassEntity } from 'home-assistant-js-websocket';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { allDevices, domainOf, ICONS } from '@/components/device-tile';
+import { roomId, roomOf } from '@/components/room-section';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -14,9 +15,11 @@ const icon = (e: HassEntity) => (domainOf(e) === 'camera' ? 'video.fill' : (ICON
 
 /** Pick what the Home tab shows and in what order: drag to reorder, swipe or ⊖ to remove, ⊕ to add. */
 export function FavouritesSheet({ onClose }: { onClose: () => void }) {
-  const { entities, devices } = useHA();
+  const { entities, devices, areas } = useHA();
   const { favourites = [], toggle, save } = useFavourites();
-  const pinned = favourites.filter((id) => entities[id]);
+  const known = (id: string) => !!entities[id] || roomOf(id) !== undefined;
+  const pinned = favourites.filter(known);
+  const rooms = [...new Set(Object.values(areas))].sort().filter((r) => !favourites.includes(roomId(r)));
   const sections: [string, HassEntity[]][] = [
     ['Cameras', camerasOf(entities)],
     ['Devices', allDevices(entities, devices)],
@@ -28,7 +31,7 @@ export function FavouritesSheet({ onClose }: { onClose: () => void }) {
     const moved = from.map((i) => pinned[i]);
     const rest = pinned.filter((_, i) => !from.includes(i));
     rest.splice(destination - from.filter((i) => i < destination).length, 0, ...moved);
-    save([...rest, ...favourites.filter((id) => !entities[id])]);
+    save([...rest, ...favourites.filter((id) => !known(id))]);
   };
   const remove = (indices: number[]) => save(favourites.filter((id) => !indices.some((i) => pinned[i] === id)));
 
@@ -49,10 +52,21 @@ export function FavouritesSheet({ onClose }: { onClose: () => void }) {
               {pinned.length === 0 && <Text>Nothing yet. Add some below.</Text>}
               <List.ForEach onMove={move} onDelete={remove}>
                 {pinned.map((id) => (
-                  <Label key={id} title={name(entities[id])} systemImage={icon(entities[id])} />
+                  <Label
+                    key={id}
+                    title={roomOf(id) ?? name(entities[id])}
+                    systemImage={roomOf(id) !== undefined ? 'square.grid.2x2.fill' : icon(entities[id])}
+                  />
                 ))}
               </List.ForEach>
             </Section>
+            {rooms.length > 0 && (
+              <Section title="Add rooms" footer={<Text>A room shows every device in it, including ones added later.</Text>}>
+                {rooms.map((r) => (
+                  <Button key={r} systemImage="plus.circle.fill" label={r} onPress={() => toggle(roomId(r))} />
+                ))}
+              </Section>
+            )}
             {sections.map(([title, list]) => {
               const rest = list.filter((e) => !favourites.includes(e.entity_id));
               return (

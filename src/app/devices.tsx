@@ -1,14 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import type { HassEntity } from 'home-assistant-js-websocket';
-import { SymbolView } from 'expo-symbols';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
-import { degrees, roomReadings } from '@/climate';
+import { roomReadings } from '@/climate';
 import { AddDeviceSheet } from '@/components/add-device';
 import { Chip } from '@/components/chip';
-import { active, allDevices, allOff, GAP, isBarrier, Placeholders, Tile, tileWidth } from '@/components/device-tile';
+import { active, allDevices, allOff, GAP, isBarrier, Placeholders, tileWidth } from '@/components/device-tile';
 import { DeviceSheet } from '@/components/device-sheet';
+import { RoomSection } from '@/components/room-section';
 import { SceneList } from '@/components/scene-list';
 import { Card, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -108,26 +108,16 @@ export default function DevicesScreen() {
       )}
 
       {roomNames.map((room) => (
-        <View key={room} style={styles.section} onLayout={(e) => (tops.current[room] = e.nativeEvent.layout.y)}>
-          <View style={styles.roomHeader}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.flex}>
-              {roomNames.length === 1 && room === OTHER ? 'Devices' : room}
-            </ThemedText>
-            {readings[room]?.occupied && (
-              <SymbolView name="person.fill" size={13} tintColor="#30D158" accessibilityLabel="Someone is there" />
-            )}
-            {readings[room]?.temperature !== undefined && (
-              <ThemedText type="smallBold" themeColor="textSecondary">
-                {degrees(readings[room].temperature)}
-              </ThemedText>
-            )}
-          </View>
-          <View style={styles.grid}>
-            {rooms[room].map((e) => (
-              <Tile key={e.entity_id} entity={e} width={tileWidth(width, fontScale)} onSettings={() => setDetail(e.entity_id)} />
-            ))}
-          </View>
-        </View>
+        <RoomSection
+          key={room}
+          room={room}
+          title={roomNames.length === 1 && room === OTHER ? 'Devices' : room}
+          devices={rooms[room]}
+          reading={readings[room]}
+          pinnable={room !== OTHER}
+          onSettings={setDetail}
+          onLayout={(y) => (tops.current[room] = y)}
+        />
       ))}
 
       {status === 'ready' && devices.length === 0 && (
@@ -152,8 +142,6 @@ export default function DevicesScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   found: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  section: { gap: Spacing.two },
-  roomHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   rooms: { gap: Spacing.two },
   hint: { textAlign: 'center' },
