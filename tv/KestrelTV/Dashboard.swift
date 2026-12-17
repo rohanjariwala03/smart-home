@@ -56,6 +56,16 @@ struct Dashboard: View {
           }
         }
 
+        let sensors = (home.list("binary_sensor") + home.list("sensor")).filter { SensorTile.kind($0) != nil }
+          .sorted { SensorTile.alert($0) && !SensorTile.alert($1) }
+        if !sensors.isEmpty {
+          Section("Sensors") {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 4), spacing: 40) {
+              ForEach(sensors) { SensorTile(entity: $0) }
+            }
+          }
+        }
+
         let devices = home.list("light", "fan", "switch", "cover", "lock")
         if !devices.isEmpty {
           Section("Devices") {
@@ -228,5 +238,40 @@ private struct DeviceButton: View {
       .padding(12)
     }
     .disabled(action == nil)
+  }
+}
+
+/// What the household glances at: doors and windows left open, leaks, smoke, and each room's temperature and humidity.
+/// Read-only; anything needing attention comes first, in orange.
+private struct SensorTile: View {
+  let entity: Entity
+
+  // (icon, label when on, label when off) for binary sensors; nil label = a measurement.
+  static func kind(_ e: Entity) -> (String, String?, String?)? {
+    switch (e.domain, e.attributes["device_class"]?.string ?? "") {
+    case ("binary_sensor", "door"), ("binary_sensor", "opening"): ("door.left.hand.open", "Open", "Closed")
+    case ("binary_sensor", "garage_door"): ("door.garage.open", "Open", "Closed")
+    case ("binary_sensor", "window"): ("window.casement", "Open", "Closed")
+    case ("binary_sensor", "moisture"): ("drop.fill", "Wet", "Dry")
+    case ("binary_sensor", "smoke"): ("smoke.fill", "Smoke", "Clear")
+    case ("binary_sensor", "gas"), ("binary_sensor", "carbon_monoxide"): ("aqi.high", "Detected", "Clear")
+    case ("sensor", "temperature"): ("thermometer.medium", nil, nil)
+    case ("sensor", "humidity"): ("humidity", nil, nil)
+    default: nil
+    }
+  }
+  static func alert(_ e: Entity) -> Bool { e.domain == "binary_sensor" && e.state == "on" }
+
+  var body: some View {
+    let (icon, on, off) = Self.kind(entity) ?? ("sensor", nil, nil)
+    let value = on.map { entity.state == "on" ? $0 : off ?? "" }
+      ?? "\(entity.state) \(entity.attributes["unit_of_measurement"]?.string ?? "")"
+    VStack(alignment: .leading, spacing: 12) {
+      Image(systemName: icon).font(.title).foregroundStyle(Self.alert(entity) ? .orange : .secondary).frame(height: 90)
+      Text(entity.name).lineLimit(1)
+      Text(value).font(.caption).foregroundStyle(Self.alert(entity) ? .orange : .secondary)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(12)
   }
 }

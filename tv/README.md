@@ -1,6 +1,6 @@
 # Kestrel for Apple TV
 
-A SwiftUI tvOS app: clock and greeting, weather, inside temperature, today's calendar events, camera pictures (select one for full screen), scenes, and lights, fans, switches, blinds, locks and garage doors. It talks to Home Assistant over its REST API.
+A SwiftUI tvOS app: clock and greeting, weather, inside temperature, today's calendar events, doors and windows left open, leaks and smoke, room temperatures and humidity, camera pictures (select one for full screen), scenes, and lights, fans, switches, blinds, locks and garage doors. It talks to Home Assistant over its REST API.
 
 Locks and garage doors only lock and close from the TV. Unlocking and opening stay on the phone. A cover that doesn't say it's a blind counts as a door, and a switch named like a garage, gate or door opener can't be pressed from the TV.
 
@@ -33,6 +33,7 @@ The icon layers and Top Shelf images are made from `assets/images/icon.png` by `
 Kestrel puts your Home Assistant on your TV.
 
 • A clock, the weather, the temperature inside and today's calendar, readable from the couch
+• Doors and windows left open, leaks and smoke at a glance, plus each room's temperature and humidity
 • Camera pictures that refresh as you watch; select one for live video full screen
 • Scenes in one click: Movie Night without finding your phone
 • Lights, fans, switches and blinds. Locks and garage doors can be locked and closed from the TV, but opening the house stays on your phone
