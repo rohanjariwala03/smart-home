@@ -189,6 +189,14 @@ export default function SettingsScreen() {
     </Card>
   );
 
+  // Not set up (shown from Welcome): only signing in makes sense yet.
+  if (!creds && !demo)
+    return (
+      <Screen title="Sign in" readable>
+        {haCard}
+      </Screen>
+    );
+
   return (
     <Screen title="Settings" readable>
       {demo && (
