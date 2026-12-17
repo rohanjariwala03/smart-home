@@ -59,7 +59,7 @@ PRIVATE BY DESIGN
 • Your sign-in is kept in the iOS Keychain and can be revoked from your Home Assistant profile at any time.
 
 TRY IT FIRST
-• No Home Assistant yet? Open the demo house from Settings to look around.
+• No Home Assistant yet? Tap "Try the demo house" on the welcome screen to look around.
 
 Kestrel needs a Home Assistant server (2025.1 or newer recommended) on your network or reachable remotely. Kestrel is
 an independent app and is not affiliated with or endorsed by Home Assistant or the Open Home Foundation.
@@ -68,9 +68,18 @@ an independent app and is not affiliated with or endorsed by Home Assistant or t
 
 smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,dashboard,hass,iot
 
-## What's New (first release)
+## What's New
 
-The first release of Kestrel. Thanks to everyone who tested the beta!
+1.0.1:
+
+- Opens instantly: your home shows right away, as you left it, while Kestrel reconnects.
+- Pin whole rooms to Home: tap the star next to a room in Devices, or add rooms in Edit.
+- Invite family: Settings › Invite family sends them the app and how to sign in.
+- A welcome screen: sign in with Home Assistant or try the demo house.
+- Set up push alerts from the app: Kestrel push now installs from HACS.
+- A clearer message when Home Assistant isn't answering.
+
+1.0: The first release of Kestrel. Thanks to everyone who tested the beta!
 
 ## Category
 
@@ -83,7 +92,8 @@ Primary: Lifestyle. Secondary: Utilities.
 ## App Review notes
 
 Kestrel controls a Home Assistant server that the user runs themselves, so it can't sign in without one. To review the
-app without a server, open Settings and tap "Try the demo house" (or open the link smarthome://demo). The demo house
+app without a server, tap "Try the demo house" on the welcome screen that opens first (or open the link
+smarthome://demo). The demo house
 is made up, lives on the device and shows every screen. Live camera view needs real cameras, so in the demo it shows a
 message instead.
 
