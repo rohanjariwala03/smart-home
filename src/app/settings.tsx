@@ -1,6 +1,6 @@
 import type { Connection } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
-import { Alert, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Linking, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import { findHomeAssistant, type FoundHA } from '../../modules/ha-discovery';
 
@@ -236,10 +236,30 @@ export default function SettingsScreen() {
         </Card>
       )}
 
+      {ready && creds && (
+        <Card>
+          <ThemedText type="smallBold">Invite family</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Everyone at home can use Kestrel on their own iPhone, with their own Home Assistant login: no dashboard to
+            build and no shared password.
+          </ThemedText>
+          <View style={styles.chips}>
+            <Chip icon="1.circle" label="Add them in Home Assistant" onPress={() => Linking.openURL(`${creds.url}/config/person`)} />
+            <Chip icon="2.circle" label="Send the invite" onPress={() => void Share.share({ message: invite(saved?.remote) })} />
+          </View>
+        </Card>
+      )}
+
       {creds && !demo && haCard}
     </Screen>
   );
 }
+
+/** Step 1 (People › Add person, with "Allow login") makes the login this asks them to use. */
+const invite = (remote?: string) =>
+  'I set up Kestrel for our home. Get it free on the App Store: https://apps.apple.com/app/id6847658480\n\n' +
+  'At home on our Wi-Fi, open it, choose our Home Assistant from the list and sign in with the login I made for you.' +
+  (remote ? ` Away from home, type this address instead: ${remote}` : '');
 
 /**
  * Makes a long-lived token for the Apple TV app and opens the share sheet (Copy) with it. If the sheet is closed
