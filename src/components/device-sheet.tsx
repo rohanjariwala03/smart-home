@@ -1,8 +1,10 @@
 import Slider from '@react-native-community/slider';
 import type { HassEntity } from 'home-assistant-js-websocket';
-import { ActionSheetIOS, Alert, Button, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Button, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { showActionSheet } from '@/components/action-sheet';
 import { AlertRows } from '@/components/announce-settings';
+import { Modal } from '@/components/modal';
 import { useRemoveDevice } from '@/components/remove-devices';
 import { Chip } from '@/components/chip';
 import { ALARM_STATE, armModes, armOrDisarm, barrierState, codeKeyboard, guarded, openOrShut } from '@/components/device-tile';
@@ -458,10 +460,7 @@ function EntityRow({ entity, device }: { entity: HassEntity; device?: Device }) 
         <Button
           title={a.options.includes(entity.state) ? entity.state : 'Choose…'}
           onPress={() =>
-            ActionSheetIOS.showActionSheetWithOptions(
-              { title: label, options: [...a.options, 'Cancel'], cancelButtonIndex: a.options.length },
-              (i) => i < a.options.length && set('select_option', { option: a.options[i] }),
-            )
+            showActionSheet(label, a.options, (i) => set('select_option', { option: a.options[i] }))
           }
         />
       </View>

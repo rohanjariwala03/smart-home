@@ -1,20 +1,8 @@
 import { useEventListener } from 'expo';
 import * as Haptics from 'expo-haptics';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  AppState,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   FadeIn,
@@ -30,12 +18,14 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { shareVideo } from '@/components/clips';
+import { Modal } from '@/components/modal';
+import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { Spacing } from '@/constants/theme';
 import { DEMO_LIVE } from '@/demo';
 import type { Creds } from '@/ha';
 import { lockLandscape, lockPortrait, useRotation } from '@/orientation';
 
-import MicStream from '../../modules/mic-stream';
+import MicStream, { micAvailable } from '../../modules/mic-stream';
 
 // Plays the Blink Live View Proxy's HLS stream in iOS's own player (AVPlayer).
 // HA auth buys a 10-minute token scoped to one camera; the playlist and its
@@ -374,7 +364,7 @@ export function LiveView({ creds, slug, title, ptt = true, closeAfter, onClose }
                   setMuted(!muted);
                 }}
               />
-              {ptt && (
+              {ptt && micAvailable && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Hold to talk"

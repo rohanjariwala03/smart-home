@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
-import type { SFSymbol } from 'expo-symbols';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
+import type { SFSymbol } from '@/components/symbol';
 import { Chip } from '@/components/chip';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';

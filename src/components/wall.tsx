@@ -4,10 +4,9 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as SecureStore from 'expo-secure-store';
 import { useIsFocused } from 'expo-router';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -18,6 +17,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/modal';
+import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { removeAutomation, setSnapshots, SNAPSHOTS_ID, useAutomation } from '@/automations';
 import { degrees, roomReadings } from '@/climate';
 import { active as isActive, ALARM_STATE, alarmTap, allDevices, allOff, domainOf, ICONS, useDevice } from '@/components/device-tile';
@@ -63,7 +64,7 @@ export function useWallDashboard() {
   const [on, setOn] = useState(wallOn);
   useEffect(() => {
     wallListeners.add(setOn);
-    wallLoaded.then(setOn);
+    wallLoaded.then(() => setOn(wallOn));
     return () => void wallListeners.delete(setOn);
   }, []);
   const set = (next: boolean) => {

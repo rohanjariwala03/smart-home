@@ -1,7 +1,7 @@
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { SymbolView } from '@/components/symbol';
 import { Chip } from '@/components/chip';
 import { SceneEditor } from '@/components/scene-editor';
 import { Card } from '@/components/screen';

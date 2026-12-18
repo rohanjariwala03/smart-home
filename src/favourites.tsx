@@ -1,8 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 
+import { SymbolView } from '@/components/symbol';
 import { SHARED_KEYCHAIN } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -24,7 +24,7 @@ export function useFavourites() {
   const [list, setList] = useState(favs);
   useEffect(() => {
     listeners.add(setList);
-    loaded.then(setList);
+    loaded.then(() => setList(favs)); // the list now, not at load: it may have changed since
     return () => void listeners.delete(setList);
   }, []);
   const save = (next: string[]) => {

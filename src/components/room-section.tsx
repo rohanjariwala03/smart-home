@@ -1,7 +1,7 @@
-import { SymbolView } from 'expo-symbols';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { SymbolView } from '@/components/symbol';
 import { degrees } from '@/climate';
 import { GAP, Tile, tileWidth } from '@/components/device-tile';
 import { ThemedText } from '@/components/themed-text';

@@ -1,20 +1,10 @@
 import { Directory, File, Paths } from 'expo-file-system';
-import { SymbolView } from 'expo-symbols';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  SectionList,
-  Share,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, SectionList, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Modal } from '@/components/modal';
+import { SymbolView } from '@/components/symbol';
 import { Chip } from '@/components/chip';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';

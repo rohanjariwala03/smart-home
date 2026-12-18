@@ -34,7 +34,7 @@ export function useDemo() {
   const [value, setValue] = useState(on);
   useEffect(() => {
     listeners.add(setValue);
-    loaded.then(setValue);
+    loaded.then(() => setValue(on));
     return () => void listeners.delete(setValue);
   }, []);
   return value;

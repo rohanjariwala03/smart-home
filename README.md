@@ -8,6 +8,7 @@ A native iPhone, iPad, Apple Watch and Apple TV app for [Home Assistant](https:/
 </p>
 
 <a href="https://apps.apple.com/app/id6847658480"><img src="https://img.shields.io/badge/Download_on_the-App_Store-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download on the App Store" height="40"></a>
+<a href="https://github.com/rohanjariwala03/smart-home/releases/latest/download/Kestrel.apk"><img src="https://img.shields.io/badge/Download-Android_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android APK" height="40"></a>
 
 If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/rohanjariwala03) ☕
 
@@ -33,6 +34,7 @@ Nothing is hard-coded: devices come from Home Assistant by type, so whatever you
 ## Get it
 
 - **App Store:** free, for iPhone, iPad, Apple Watch and Apple TV. [Open it on the App Store](https://apps.apple.com/app/id6847658480). You need Home Assistant reachable from your phone and iOS 18 or later.
+- **Android (beta):** [download Kestrel.apk](https://github.com/rohanjariwala03/smart-home/releases/latest/download/Kestrel.apk) and open it on your phone; Android asks you to allow installing apps from your browser the first time. Needs Android 7 or later. It has the tabs, devices, cameras, scenes, schedules and the demo house. Not on Android yet: widgets, Siri, Apple Watch, the Live Activity, finding Home Assistant on the network (type its address), camera talk-back, and Kestrel push alerts (install the Home Assistant app on the phone for alerts). Updates: download the new APK and open it; it installs over the old one and keeps your sign-in.
 - **Build it yourself:** the steps below.
 
 ## What you need to build it
@@ -115,6 +117,8 @@ The app only talks to the address you give it. To use it away from home, put you
 ## For developers
 
 Expo SDK 57, React Native and Expo Router, with [`home-assistant-js-websocket`](https://github.com/home-assistant/home-assistant-js-websocket) for the connection. The widget, watch app and notification extension are Swift targets in `targets/` (via `@bacons/apple-targets`). The `ios/` folder is generated: native changes go in `app.json`, `app.config.js` and `plugins/`. There are no app tests; run `npx tsc --noEmit` and `npx expo lint` before sending a change.
+
+Android uses the same code. iOS-only pieces have an Android stand-in: `src/components/symbol.tsx` maps SF Symbols to Material Symbols, and files ending in `.android.tsx` replace their SwiftUI versions. `android/` is generated and not committed. `scripts/release-android.sh` builds the signed APK in `dist/Kestrel.apk` for a GitHub release; it needs JDK 17, the Android SDK and the release keystore settings in `.env.local` (see the script).
 
 ### Code map
 

@@ -1,10 +1,11 @@
 import { useEventListener } from 'expo';
-import { SymbolView } from 'expo-symbols';
 import { VideoView } from 'expo-video';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/modal';
+import { SymbolView } from '@/components/symbol';
 import { cameraBase, mute, useLiveStream } from '@/components/live-view';
 import { Spacing } from '@/constants/theme';
 import type { Creds } from '@/ha';

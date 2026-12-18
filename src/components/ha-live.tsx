@@ -2,9 +2,10 @@ import type { HassEntity } from 'home-assistant-js-websocket';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/modal';
 import { DEMO_LIVE } from '@/demo';
 import { name, unavailable, useHA } from '@/ha';
 

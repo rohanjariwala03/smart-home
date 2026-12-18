@@ -1,4 +1,3 @@
-import { DatePicker, Host } from '@expo/ui/swift-ui';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useRef, useState } from 'react';
 import { Alert, Button, Pressable, StyleSheet, Switch, View } from 'react-native';
@@ -9,6 +8,7 @@ import { Chip } from '@/components/chip';
 import { guarded } from '@/components/device-tile';
 import { Card } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { TimePicker } from '@/components/time-picker';
 import { Spacing } from '@/constants/theme';
 import { name, useHA } from '@/ha';
 import {
@@ -178,9 +178,7 @@ function NewSchedule({ actions, onSave, onCancel }: {
         <Chip icon="sunset" label="Sunset" selected={kind === 'sunset'} onPress={() => setKind('sunset')} />
       </View>
       {kind === 'time' && (
-        <Host matchContents>
-          <DatePicker title="Time" displayedComponents={['hourAndMinute']} selection={time} onDateChange={setTime} />
-        </Host>
+        <TimePicker title="Time" value={time} onChange={setTime} />
       )}
       <View style={styles.wrap}>
         {DAYS.map((d) => (

@@ -1,4 +1,3 @@
-import { DatePicker, Host } from '@expo/ui/swift-ui';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
@@ -23,6 +22,7 @@ import {
 } from '@/automations';
 import { Chip } from '@/components/chip';
 import { ThemedText } from '@/components/themed-text';
+import { TimePicker } from '@/components/time-picker';
 import { Spacing } from '@/constants/theme';
 import { byDomain, isEcho, name, players, switchables, useHA } from '@/ha';
 
@@ -93,9 +93,7 @@ export function Time({ title, at, onChange }: { title: string; at: string; onCha
   return (
     <View style={styles.time}>
       <ThemedText type="small" themeColor="textSecondary">{title}</ThemedText>
-      <Host matchContents>
-        <DatePicker displayedComponents={['hourAndMinute']} selection={toDate(at)} onDateChange={(d) => onChange(toAt(d))} />
-      </Host>
+      <TimePicker value={toDate(at)} onChange={(d) => onChange(toAt(d))} />
     </View>
   );
 }

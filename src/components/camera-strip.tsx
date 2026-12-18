@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { HaLiveView } from '@/components/ha-live';
 import { LiveGrid } from '@/components/live-grid';
 import { LiveView } from '@/components/live-view';
+import { SymbolView } from '@/components/symbol';
 import { Spacing } from '@/constants/theme';
 import { camerasOf, name, useHA } from '@/ha';
 

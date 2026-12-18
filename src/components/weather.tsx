@@ -1,8 +1,9 @@
-import { SymbolView, type SFSymbol } from 'expo-symbols';
 import type { Connection, HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
+import { Modal } from '@/components/modal';
+import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
