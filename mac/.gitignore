@@ -3,3 +3,4 @@ web/
 dist/
 entitlements.mas*.plist
 embedded.provisionprofile
+certs/
