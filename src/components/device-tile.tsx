@@ -1,9 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
 import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, type ElementRef } from 'react';
-import { ActionSheetIOS, Alert, findNodeHandle, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, findNodeHandle, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -17,9 +16,11 @@ import Animated, {
 
 import { removeAutomation, setTimer, timerId } from '@/automations';
 import { climateLook } from '@/climate';
+import { showActionSheet } from '@/components/action-sheet';
 import { tintOf, useIconMotion } from '@/components/icon-motion';
 import { until, useTimer } from '@/components/device-extras';
 import { VACUUM_STATE } from '@/components/device-sheet';
+import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { MAX_SCALE, ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useFavourites } from '@/favourites';
@@ -451,10 +452,7 @@ function useTileMenu(entity: HassEntity, isOn: boolean, toggle: (() => void) | u
   return () => {
     const shown = items.filter(([, run]) => run) as [string, () => unknown][];
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: name(entity), options: [...shown.map(([label]) => label), 'Cancel'], cancelButtonIndex: shown.length, anchor: findNodeHandle(anchor.current as never) ?? undefined },
-      (i) => shown[i]?.[1](),
-    );
+    showActionSheet(name(entity), shown.map(([label]) => label), (i) => shown[i][1](), findNodeHandle(anchor.current as never) ?? undefined);
   };
 }
 

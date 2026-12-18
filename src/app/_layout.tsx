@@ -1,10 +1,12 @@
 import { DarkTheme, DefaultTheme, router, ThemeProvider } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SecureStore from 'expo-secure-store';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import '@/appearance'; // applies the saved light/dark choice at launch
+import { ActionSheetHost } from '@/components/action-sheet';
 import AppTabs from '@/components/app-tabs';
 import { HalloweenSounds } from '@/components/halloween';
 import { Welcome } from '@/components/welcome';
@@ -25,10 +27,12 @@ export default function TabLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <HAProvider>
+        <StatusBar style="auto" />
         <AppTabs />
         <Push />
         <FirstRun />
         <Welcome />
+        <ActionSheetHost />
         {isPad && <HalloweenSounds />}
       </HAProvider>
     </ThemeProvider>

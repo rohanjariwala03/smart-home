@@ -1,10 +1,10 @@
-import type { SFSymbol } from 'expo-symbols';
 import type { Connection } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import { findHomeAssistant, type FoundHA } from '../../modules/ha-discovery';
 
+import type { SFSymbol } from '@/components/symbol';
 import { setLook, useLook, type Look } from '@/appearance';
 import { AddDeviceSheet, DiscoveredList, type SheetStart } from '@/components/add-device';
 import { AnnounceSettings } from '@/components/announce-settings';
@@ -230,7 +230,7 @@ export default function SettingsScreen() {
 
       <AppearanceSetting />
 
-      {ready && (
+      {ready && Platform.OS === 'ios' && (
         <Card>
           <ThemedText type="smallBold">Apple TV</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">

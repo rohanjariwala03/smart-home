@@ -1,8 +1,7 @@
 import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Alert, Image, Linking, Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import {
   alertId,
@@ -22,6 +21,8 @@ import {
   useNotifyServices,
   type SmartKind,
 } from '@/automations';
+import { Modal } from '@/components/modal';
+import { SymbolView } from '@/components/symbol';
 import { AlertsSetup } from '@/components/alerts-setup';
 import { AlertRows } from '@/components/announce-settings';
 import { ArmingCard, DoorbellTvCard, MotionLightCard } from '@/components/camera-automations';

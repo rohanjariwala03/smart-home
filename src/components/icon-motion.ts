@@ -1,4 +1,3 @@
-import type { SFSymbol } from 'expo-symbols';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useEffect } from 'react';
 import {
@@ -11,6 +10,8 @@ import {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+
+import type { SFSymbol } from '@/components/symbol';
 
 // How a device's icon moves while it's on, by what the icon shows (a Kasa switch with the Fan icon spins too):
 // fans spin, a TV flickers like a screen, speakers beat, heaters and coffee shimmer, a vacuum wiggles, lights glow.

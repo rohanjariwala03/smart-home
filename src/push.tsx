@@ -3,7 +3,7 @@ import { fetch } from 'expo/fetch';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { useNotifyServices } from '@/automations';
 import { byDomain, unavailable, useHA } from '@/ha';
@@ -55,7 +55,7 @@ export function Push() {
   const handled = useRef<string>(undefined);
 
   useEffect(() => {
-    if (!creds || !Device.isDevice) return;
+    if (!creds || !Device.isDevice || Platform.OS !== 'ios') return; // push goes through Apple (APNs) only
     (async () => {
       const { granted } = await Notifications.requestPermissionsAsync();
       if (!granted) return;

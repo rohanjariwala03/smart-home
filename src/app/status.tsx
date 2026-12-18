@@ -1,4 +1,3 @@
-import { SymbolView, type SFSymbol } from 'expo-symbols';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
@@ -19,6 +18,7 @@ import {
   watchedOf,
   without,
 } from '@/automations';
+import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { AlertsSetup } from '@/components/alerts-setup';
 import { stateText } from '@/components/device-sheet';
 import { EnergyCard } from '@/components/energy-card';

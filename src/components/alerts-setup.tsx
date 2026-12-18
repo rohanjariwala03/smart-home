@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { AddDeviceSheet } from '@/components/add-device';
 import { Chip } from '@/components/chip';
@@ -13,6 +13,13 @@ const HACS = '/_my_redirect/hacs_repository?owner=rohanjariwala03&repository=ha-
 export function AlertsSetup() {
   const { creds, conn } = useHA();
   const [setup, setSetup] = useState(false);
+  // Kestrel push goes through Apple, so on Android the Home Assistant app is the way.
+  if (Platform.OS !== 'ios')
+    return (
+      <ThemedText type="small" themeColor="textSecondary">
+        Alerts need a way to reach this phone: install the Home Assistant app on it and sign in.
+      </ThemedText>
+    );
   return (
     <>
       <ThemedText type="small" themeColor="textSecondary">

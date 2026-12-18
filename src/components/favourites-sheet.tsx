@@ -1,9 +1,10 @@
 import { Button, Host, Label, List, Section, Text } from '@expo/ui/swift-ui';
 import { environment } from '@expo/ui/swift-ui/modifiers';
 import type { HassEntity } from 'home-assistant-js-websocket';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { allDevices, domainOf, ICONS } from '@/components/device-tile';
+import { Modal } from '@/components/modal';
 import { roomId, roomOf } from '@/components/room-section';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';

@@ -1,8 +1,8 @@
-import { SymbolView } from 'expo-symbols';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 
+import { SymbolView } from '@/components/symbol';
 import { Chip } from '@/components/chip';
 import { ICON_CHOICES } from '@/components/device-tile';
 import { Card } from '@/components/screen';

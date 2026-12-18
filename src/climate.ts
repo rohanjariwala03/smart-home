@@ -1,6 +1,6 @@
-import type { SFSymbol } from 'expo-symbols';
 import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
 
+import type { SFSymbol } from '@/components/symbol';
 import { deviceName, type Device } from '@/ha';
 
 // Thermostats (Ecobee over HomeKit, Nest, …) and the room sensors that come with them.

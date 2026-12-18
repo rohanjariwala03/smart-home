@@ -26,7 +26,7 @@ export function useLook() {
   const [value, setValue] = useState(look);
   useEffect(() => {
     listeners.add(setValue);
-    loaded.then(setValue);
+    loaded.then(() => setValue(look));
     return () => void listeners.delete(setValue);
   }, []);
   return value;

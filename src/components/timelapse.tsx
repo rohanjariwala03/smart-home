@@ -2,10 +2,11 @@ import Slider from '@react-native-community/slider';
 import { Image } from 'expo-image';
 import type { Connection } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { removeAutomation, setTimelapse, TIMELAPSE_DIR, TIMELAPSE_ID, useAutomation } from '@/automations';
 import { Chip } from '@/components/chip';
+import { Modal } from '@/components/modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';

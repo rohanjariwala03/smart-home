@@ -1,10 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import { removeAutomation, setWelcome, useAutomation, useAutomationConfig, welcomeOf, WELCOME_ID, type Welcome } from '@/automations';
 import { Chip } from '@/components/chip';
 import { SWATCHES } from '@/components/device-sheet';
+import { Modal } from '@/components/modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';

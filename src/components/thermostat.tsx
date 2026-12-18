@@ -1,11 +1,11 @@
 import * as Haptics from 'expo-haptics';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { climateLook, climateRooms, degrees, HVAC_MODE } from '@/climate';
+import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { name, unavailable, useHA } from '@/ha';
 
 // The thermostat the way the Ecobee app shows it: a big reading on a dark card, the set point as a bubble you drag
