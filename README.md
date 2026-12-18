@@ -7,6 +7,8 @@ A native iPhone, iPad, Apple Watch and Apple TV app for [Home Assistant](https:/
   <img src="docs/screenshots/ipad-wall.png" alt="Wall dashboard on iPad in landscape" height="420">
 </p>
 
+<a href="https://apps.apple.com/app/id6847658480"><img src="https://img.shields.io/badge/Download_on_the-App_Store-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download on the App Store" height="40"></a>
+
 If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/rohanjariwala03) ☕
 
 > Personal project, shared as is. It's built and tested around one house (Kasa, Govee over Matter, Ecobee, Echo, Blink, Google/Android TVs), so other setups may hit rough edges. Issues and pull requests are welcome.
@@ -30,7 +32,7 @@ Nothing is hard-coded: devices come from Home Assistant by type, so whatever you
 
 ## Get it
 
-- **App Store:** free, for iPhone, iPad, Apple Watch and Apple TV. It's with Apple for review now; [the Kestrel page](https://rohanjariwala.web.app/kestrel/) has the link once it's out. You need Home Assistant reachable from your phone and iOS 18 or later.
+- **App Store:** free, for iPhone, iPad, Apple Watch and Apple TV. [Open it on the App Store](https://apps.apple.com/app/id6847658480). You need Home Assistant reachable from your phone and iOS 18 or later.
 - **Build it yourself:** the steps below.
 
 ## What you need to build it
