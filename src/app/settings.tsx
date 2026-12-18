@@ -165,8 +165,8 @@ export default function SettingsScreen() {
           </ThemedText>
         </Disclosure>
         <ThemedText type="small" themeColor="textSecondary">
-          The token is stored in the iOS Keychain. Adding devices needs an admin user; for control only, a non-admin
-          user is safer.
+          The token is stored in {Platform.OS === 'ios' ? 'the iOS Keychain' : "Android's Keystore"}. Adding devices needs an
+          admin user; for control only, a non-admin user is safer.
         </ThemedText>
         {creds && !demo && (
           <View style={styles.chips}>
@@ -176,7 +176,9 @@ export default function SettingsScreen() {
               onPress={() =>
                 Alert.alert(
                   'Sign out of Home Assistant?',
-                  'Kestrel forgets this Home Assistant and its login on this iPhone, its widgets and your Apple Watch, and stops sending its alerts here. Nothing in Home Assistant changes.',
+                  Platform.OS === 'ios'
+                    ? 'Kestrel forgets this Home Assistant and its login on this iPhone, its widgets and your Apple Watch, and stops sending its alerts here. Nothing in Home Assistant changes.'
+                    : 'Kestrel forgets this Home Assistant and its login on this phone. Nothing in Home Assistant changes.',
                   [
                     { text: 'Cancel', style: 'cancel' },
                     { text: 'Sign out', style: 'destructive', onPress: signOut },
@@ -252,7 +254,7 @@ export default function SettingsScreen() {
         <Card>
           <ThemedText type="smallBold">Invite family</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Everyone at home can use Kestrel on their own iPhone, with their own Home Assistant login: no dashboard to
+            Everyone at home can use Kestrel on their own phone, with their own Home Assistant login: no dashboard to
             build and no shared password.
           </ThemedText>
           <View style={styles.chips}>

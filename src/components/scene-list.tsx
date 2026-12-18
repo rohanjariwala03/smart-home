@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { SymbolView } from '@/components/symbol';
 import { Chip } from '@/components/chip';
@@ -49,8 +49,8 @@ export function SceneList() {
         </Pressable>
       ))}
       <ThemedText type="small" themeColor="textSecondary">
-        Scenes made here are saved in Home Assistant, so Siri, widgets and the watch can run them too. Govee scenes in them only
-        apply when run from this app.
+        Scenes made here are saved in Home Assistant, so {Platform.OS === 'ios' ? 'Siri, widgets and the watch' : 'automations and other apps'} can
+        run them too. Govee scenes in them only apply when run from this app.
       </ThemedText>
       {editing && <SceneEditor entityId={editing === true ? undefined : editing} onClose={() => setEditing(undefined)} />}
     </View>

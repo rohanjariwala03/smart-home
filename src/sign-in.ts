@@ -1,5 +1,6 @@
 import * as Device from 'expo-device';
 import { fetch } from 'expo/fetch';
+import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { createConnection, createLongLivedTokenAuth } from 'home-assistant-js-websocket';
 
@@ -49,7 +50,7 @@ export async function signIn(url: string): Promise<string | undefined> {
     return await conn.sendMessagePromise<string>({
       type: 'auth/long_lived_access_token',
       // Unique per sign-in, so signing in again on another phone (or again later) never clashes.
-      client_name: `Kestrel app (${Device.deviceName ?? 'iPhone'}, ${new Date().toLocaleString()})`,
+      client_name: `Kestrel app (${Device.deviceName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')}, ${new Date().toLocaleString()})`,
       lifespan: 3650,
     });
   } finally {
