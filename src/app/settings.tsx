@@ -1,9 +1,11 @@
+import type { SFSymbol } from 'expo-symbols';
 import type { Connection } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import { findHomeAssistant, type FoundHA } from '../../modules/ha-discovery';
 
+import { setLook, useLook, type Look } from '@/appearance';
 import { AddDeviceSheet, DiscoveredList, type SheetStart } from '@/components/add-device';
 import { AnnounceSettings } from '@/components/announce-settings';
 import { Chip } from '@/components/chip';
@@ -226,6 +228,8 @@ export default function SettingsScreen() {
 
       <WallSetting />
 
+      <AppearanceSetting />
+
       {ready && (
         <Card>
           <ThemedText type="smallBold">Apple TV</ThemedText>
@@ -345,5 +349,25 @@ function GoveeSettings() {
       </View>
       {note && <ThemedText type="small">{note}</ThemedText>}
     </Disclosure>
+  );
+}
+
+const LOOKS: { key: Look; label: string; icon: SFSymbol }[] = [
+  { key: 'system', label: 'System', icon: 'iphone' },
+  { key: 'light', label: 'Light', icon: 'sun.max' },
+  { key: 'dark', label: 'Dark', icon: 'moon' },
+];
+
+function AppearanceSetting() {
+  const look = useLook();
+  return (
+    <Card>
+      <ThemedText type="smallBold">Appearance</ThemedText>
+      <View style={styles.chips}>
+        {LOOKS.map((l) => (
+          <Chip key={l.key} icon={l.icon} label={l.label} selected={look === l.key} onPress={() => setLook(l.key)} />
+        ))}
+      </View>
+    </Card>
   );
 }
