@@ -2,8 +2,9 @@ import { DarkTheme, DefaultTheme, router, ThemeProvider } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect } from 'react';
-import { Appearance, useColorScheme } from 'react-native';
+import { useColorScheme } from 'react-native';
 
+import '@/appearance'; // applies the saved light/dark choice at launch
 import AppTabs from '@/components/app-tabs';
 import { HalloweenSounds } from '@/components/halloween';
 import { Welcome } from '@/components/welcome';
@@ -16,8 +17,6 @@ import { starterFavourites } from '@/starter';
 
 const STARTER = 'starter-favourites';
 
-// Always dark for now, whatever the iPhone or iPad is set to (native sheets and pickers too).
-Appearance.setColorScheme('dark');
 // The phone starts portrait; an iPad turns freely (it may hang on a wall sideways).
 if (isPad) ScreenOrientation.unlockAsync();
 
