@@ -7,7 +7,7 @@ export function TimePicker({ value, onChange }: { title?: string; value: Date; o
   return createElement('input', {
     type: 'time',
     value: `${pad(value.getHours())}:${pad(value.getMinutes())}`,
-    style: { font: 'inherit', fontSize: 16, padding: 6, borderRadius: 8 },
+    style: { alignSelf: 'flex-start', width: 140, fontFamily: 'system-ui, sans-serif', fontSize: 16, padding: 6, borderRadius: 8 },
     onChange: (e: { target: { value: string } }) => {
       const [h, m] = e.target.value.split(':').map(Number);
       if (Number.isNaN(h)) return;
