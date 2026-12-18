@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SymbolView } from '@/components/symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { BottomTabInset, DEVICE, Spacing } from '@/constants/theme';
 import { useHA, type Status } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -32,7 +32,7 @@ export function Screen({ title, subtitle, action, readable, scrollRef, children 
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={['top']}>
-        <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, readable && styles.readable]}>
+        <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, readable && styles.readable, Platform.OS === 'web' && styles.belowTabs]}>
           <View style={styles.header}>
             <View style={styles.flex}>
               <ThemedText style={styles.title} maxFontSizeMultiplier={1.3}>
@@ -77,7 +77,7 @@ function HubOffline() {
         <ThemedText type="smallBold" style={styles.flex}>Hub offline</ThemedText>
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        Home Assistant isn’t answering: it may be off, restarting or asleep, or this phone is away from home without an
+        Home Assistant isn’t answering: it may be off, restarting or asleep, or this {DEVICE} is away from home without an
         away address (Settings › Home Assistant). What you see may be out of date, and alerts and schedules wait until
         it’s back. Reconnecting by itself.
       </ThemedText>
@@ -131,6 +131,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   content: { padding: Spacing.three, gap: Spacing.four, paddingBottom: BottomTabInset + Spacing.three },
+  belowTabs: { paddingTop: 64 }, // Mac app: the tab bar sits on top of the page, beside the window's traffic lights
   readable: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   banner: { padding: Spacing.three, borderRadius: 12 },
   card: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two },

@@ -93,7 +93,7 @@ func mark(in r: CGRect, solid: NSColor? = nil) {
 }
 
 /// Opaque images get no alpha channel at all: App Store Connect rejects an app icon that has one.
-func png(_ name: String, _ size: Int, opaque: Bool, _ draw: (CGRect) -> Void) {
+func png(_ name: String, _ size: Int, opaque: Bool, dir: String = out, _ draw: (CGRect) -> Void) {
   let info = opaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast
   let cg = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info.rawValue)!
@@ -101,7 +101,7 @@ func png(_ name: String, _ size: Int, opaque: Bool, _ draw: (CGRect) -> Void) {
   NSGraphicsContext.current = NSGraphicsContext(cgContext: cg, flipped: false)
   draw(CGRect(x: 0, y: 0, width: size, height: size))
   NSGraphicsContext.restoreGraphicsState()
-  let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(out)/\(name)") as CFURL, "public.png" as CFString, 1, nil)!
+  let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(dir)/\(name)") as CFURL, "public.png" as CFString, 1, nil)!
   CGImageDestinationAddImage(dest, cg.makeImage()!, nil)
   CGImageDestinationFinalize(dest)
 }
@@ -115,4 +115,13 @@ png("android-icon-monochrome.png", 432, opaque: false) { r in mark(in: r.insetBy
 // Splash: the mark alone on the splash background colour.
 png("splash-icon.png", 512, opaque: false) { r in mark(in: r) }
 png("favicon.png", 48, opaque: true) { r in background(r); mark(in: r) }
-print("Wrote icon images to \(out)")
+// Mac app (mac/): the Dock icon, and the menu bar icon as a black template image that macOS tints itself.
+png("icon.png", 1024, opaque: false, dir: "mac") { r in
+  let tile = r.insetBy(dx: r.width * 0.1, dy: r.height * 0.1)  // macOS icons are a rounded tile with a margin
+  NSBezierPath(roundedRect: tile, xRadius: tile.width * 0.225, yRadius: tile.width * 0.225).addClip()
+  background(tile); mark(in: tile)
+}
+for (name, size) in [("trayTemplate.png", 18), ("trayTemplate@2x.png", 36)] {
+  png(name, size, opaque: false, dir: "mac") { r in mark(in: r.insetBy(dx: -r.width * 0.06, dy: -r.height * 0.06), solid: .black) }
+}
+print("Wrote icon images to \(out) and mac")

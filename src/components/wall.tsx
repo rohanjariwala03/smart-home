@@ -112,7 +112,7 @@ export function WallSetting() {
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         For {Platform.OS === 'ios' ? 'an iPad' : 'a tablet'} on the wall: Home shows glass tiles, a clock, the weather and cameras, keeps
-        the screen on and fades to a clock when nobody touches it. Off, Home is the same list as on your phone.
+        the screen on and fades to a clock when nobody touches it. Off, Home is the same list as on your {Platform.OS === 'web' ? 'iPhone' : 'phone'}.
       </ThemedText>
       {on && (
         <ThemedText type="small" themeColor="textSecondary">

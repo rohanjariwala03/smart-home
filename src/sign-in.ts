@@ -35,7 +35,11 @@ const form = (url: string, params: Record<string, string>) =>
 export async function signIn(url: string): Promise<string | undefined> {
   const state = Math.random().toString(36).slice(2);
   const page = `${url}/auth/authorize?${query({ response_type: 'code', client_id: CLIENT_ID, redirect_uri: REDIRECT, state })}`;
-  const result = await WebBrowser.openAuthSessionAsync(page, REDIRECT, { preferEphemeralSession: true });
+  // The Mac app (Electron) opens the login page in its own window and hands back the smarthome://auth address.
+  const mac = (globalThis as { kestrel?: { signIn(page: string, redirect: string): Promise<string | undefined> } }).kestrel;
+  const result = mac
+    ? await mac.signIn(page, REDIRECT).then((u) => (u ? { type: 'success' as const, url: u } : { type: 'cancel' as const }))
+    : await WebBrowser.openAuthSessionAsync(page, REDIRECT, { preferEphemeralSession: true });
   if (result.type !== 'success') return undefined;
   if (param(result.url, 'state') !== state) throw new Error('The sign-in reply didn’t match. Try again.');
   const code = param(result.url, 'code');
@@ -50,7 +54,7 @@ export async function signIn(url: string): Promise<string | undefined> {
     return await conn.sendMessagePromise<string>({
       type: 'auth/long_lived_access_token',
       // Unique per sign-in, so signing in again on another phone (or again later) never clashes.
-      client_name: `Kestrel app (${Device.deviceName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')}, ${new Date().toLocaleString()})`,
+      client_name: `Kestrel app (${Device.deviceName ?? (Platform.OS === 'ios' ? 'iPhone' : Platform.OS === 'web' ? 'Mac' : 'Android')}, ${new Date().toLocaleString()})`,
       lifespan: 3650,
     });
   } finally {

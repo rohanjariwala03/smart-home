@@ -175,7 +175,7 @@ export const MATERIAL: Record<string, AndroidSymbol> = {
   'xmark.circle': 'cancel',
 };
 
-/** expo-symbols' SymbolView with each SF Symbol name also mapped to its Material Symbol for Android. */
+/** expo-symbols' SymbolView with each SF Symbol name also mapped to its Material Symbol for Android and the Mac app. */
 export function SymbolView({ name, ...rest }: SymbolViewProps) {
-  return <Native {...rest} name={typeof name === 'string' ? { ios: name, android: MATERIAL[name] ?? 'circle' } : name} />;
+  return <Native {...rest} name={typeof name === 'string' ? { ios: name, android: MATERIAL[name] ?? 'circle', web: MATERIAL[name] ?? 'circle' } : name} />;
 }

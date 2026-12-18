@@ -61,5 +61,8 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/** What Kestrel runs on, for wording: "this Mac" in the Mac app (the web build in Electron), else "this phone". */
+export const DEVICE = Platform.OS === 'web' ? 'Mac' : 'phone';
+
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;

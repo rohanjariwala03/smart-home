@@ -8,7 +8,9 @@ export type Look = 'system' | 'light' | 'dark';
 const KEY = 'appearance';
 let look: Look = 'system';
 const listeners = new Set<(v: Look) => void>();
-const apply = (v: Look) => Appearance.setColorScheme(v === 'system' ? 'unspecified' : v);
+// On Mac (web build) the Electron shell sets the window's theme, and the page follows prefers-color-scheme.
+const mac = (globalThis as { kestrel?: { theme(v: Look): void } }).kestrel;
+const apply = (v: Look) => (mac ? mac.theme(v) : Appearance.setColorScheme?.(v === 'system' ? 'unspecified' : v));
 const loaded = SecureStore.getItemAsync(KEY).then((v) => {
   if (v === 'light' || v === 'dark') look = v;
   apply(look);

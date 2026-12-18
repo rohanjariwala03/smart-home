@@ -13,7 +13,7 @@ import { YourDevices } from '@/components/remove-devices';
 import { Card, Disclosure, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { WallSetting } from '@/components/wall';
-import { Spacing } from '@/constants/theme';
+import { DEVICE, Spacing } from '@/constants/theme';
 import { DEMO_FAVOURITES, isDemo, setDemo } from '@/demo';
 import { useFavourites } from '@/favourites';
 import { listGovee, useGoveeKey } from '@/govee';
@@ -165,7 +165,7 @@ export default function SettingsScreen() {
           </ThemedText>
         </Disclosure>
         <ThemedText type="small" themeColor="textSecondary">
-          The token is stored in {Platform.OS === 'ios' ? 'the iOS Keychain' : "Android's Keystore"}. Adding devices needs an
+          The token is stored in {Platform.OS === 'android' ? "Android's Keystore" : Platform.OS === 'web' ? 'the macOS Keychain' : 'the iOS Keychain'}. Adding devices needs an
           admin user; for control only, a non-admin user is safer.
         </ThemedText>
         {creds && !demo && (
@@ -178,7 +178,7 @@ export default function SettingsScreen() {
                   'Sign out of Home Assistant?',
                   Platform.OS === 'ios'
                     ? 'Kestrel forgets this Home Assistant and its login on this iPhone, its widgets and your Apple Watch, and stops sending its alerts here. Nothing in Home Assistant changes.'
-                    : 'Kestrel forgets this Home Assistant and its login on this phone. Nothing in Home Assistant changes.',
+                    : `Kestrel forgets this Home Assistant and its login on this ${DEVICE}. Nothing in Home Assistant changes.`,
                   [
                     { text: 'Cancel', style: 'cancel' },
                     { text: 'Sign out', style: 'destructive', onPress: signOut },
@@ -207,7 +207,7 @@ export default function SettingsScreen() {
         <Card>
           <ThemedText type="smallBold">You&apos;re in the demo house</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Everything here is made up and lives on this phone. Sign in below to use your own Home Assistant.
+            Everything here is made up and lives on this {DEVICE}. Sign in below to use your own Home Assistant.
           </ThemedText>
           <View style={styles.chips}>
             <Chip icon="xmark.circle" label="Leave the demo" onPress={exitDemo} />
