@@ -1,6 +1,6 @@
 import { getServices } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
 
@@ -143,16 +143,18 @@ export function AnnounceSettings() {
       )}
       {note && <ThemedText type="small" style={styles.error}>{note}</ThemedText>}
 
-      <Disclosure title="Read alerts aloud on iPhone">
-        <ThemedText type="small" themeColor="textSecondary">
-        Siri can read alerts aloud through AirPods, Beats or CarPlay (iOS never reads them from the phone speaker). In iPhone
-        Settings › Notifications › Announce Notifications: turn it on, then turn on Home Assistant (your camera, doorbell and
-        health alerts come through it). Doorbell and health alerts are time-sensitive, so they’re read even with Focus on.
-        </ThemedText>
-        <View style={styles.wrap}>
-          <Chip icon="gear" label="Open iPhone Settings" onPress={() => Linking.openURL('App-Prefs:NOTIFICATIONS_ID').catch(() => Linking.openSettings())} />
-        </View>
-      </Disclosure>
+      {Platform.OS === 'ios' && (
+        <Disclosure title="Read alerts aloud on iPhone">
+          <ThemedText type="small" themeColor="textSecondary">
+          Siri can read alerts aloud through AirPods, Beats or CarPlay (iOS never reads them from the phone speaker). In iPhone
+          Settings › Notifications › Announce Notifications: turn it on, then turn on Home Assistant (your camera, doorbell and
+          health alerts come through it). Doorbell and health alerts are time-sensitive, so they’re read even with Focus on.
+          </ThemedText>
+          <View style={styles.wrap}>
+            <Chip icon="gear" label="Open iPhone Settings" onPress={() => Linking.openURL('App-Prefs:NOTIFICATIONS_ID').catch(() => Linking.openSettings())} />
+          </View>
+        </Disclosure>
+      )}
 
       {setup && <AddDeviceSheet start={{ handler: 'alexa_media' }} onClose={() => setSetup(false)} />}
     </Card>

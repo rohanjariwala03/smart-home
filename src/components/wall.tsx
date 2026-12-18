@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useIsFocused } from 'expo-router';
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -111,8 +111,8 @@ export function WallSetting() {
         <Switch value={on} onValueChange={set} accessibilityLabel="Wall dashboard" />
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        For an iPad on the wall: Home shows glass tiles, a clock, the weather and cameras, keeps the screen on and fades
-        to a clock when nobody touches it. Off, Home is the same list as on your iPhone.
+        For {Platform.OS === 'ios' ? 'an iPad' : 'a tablet'} on the wall: Home shows glass tiles, a clock, the weather and cameras, keeps
+        the screen on and fades to a clock when nobody touches it. Off, Home is the same list as on your phone.
       </ThemedText>
       {on && (
         <ThemedText type="small" themeColor="textSecondary">
