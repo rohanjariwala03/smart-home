@@ -70,6 +70,11 @@ smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,
 
 ## What's New
 
+1.0.2:
+
+- Light mode: Kestrel now follows your iPhone's light or dark setting. Pick Light or Dark for Kestrel alone in Settings › Appearance.
+- Fixed: after you starred or unstarred something, a screen opened afterwards could still show the old Home list.
+
 1.0.1:
 
 - Opens instantly: your home shows right away, as you left it, while Kestrel reconnects.
