@@ -81,6 +81,11 @@ smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,
 
 1.0: The first release of Kestrel. Thanks to everyone who tested the beta!
 
+Apple TV 1.0.1 (tvOS has its own version; submit after tvOS 1.0 is approved, with `tv/release.sh`):
+
+- A Sensors section: doors, windows, garage doors, leaks, smoke and gas, with temperature and humidity. Anything that
+  needs attention (a door left open, a leak) comes first, in orange.
+
 ## Category
 
 Primary: Lifestyle. Secondary: Utilities.
