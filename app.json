@@ -26,7 +26,7 @@
     "android": {
       "package": "com.rohanjariwala.kestrel",
       "adaptiveIcon": {
-        "backgroundColor": "#0F1114",
+        "backgroundColor": "#2A1A11",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
