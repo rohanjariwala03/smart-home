@@ -9,6 +9,7 @@ import '@/appearance'; // applies the saved light/dark choice at launch
 import { ActionSheetHost } from '@/components/action-sheet';
 import AppTabs from '@/components/app-tabs';
 import { HalloweenSounds } from '@/components/halloween';
+import { ProSheet } from '@/components/pro-sheet';
 import { Welcome } from '@/components/welcome';
 import { DEMO_FAVOURITES, isDemo } from '@/demo';
 import { useFavourites } from '@/favourites';
@@ -33,6 +34,7 @@ export default function TabLayout() {
         <FirstRun />
         <Welcome />
         <ActionSheetHost />
+        <ProSheet />
         {isPad && <HalloweenSounds />}
       </HAProvider>
     </ThemeProvider>

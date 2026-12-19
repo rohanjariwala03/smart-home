@@ -42,8 +42,11 @@ type HA = {
   /** entity_id → the physical device it belongs to (same source as areas). */
   devices: Record<string, Device>;
   save: (creds: Creds) => Promise<void>;
-  /** Forget this Home Assistant on this phone, its widgets and the watch; alerts to this phone stop. */
-  signOut: () => Promise<void>;
+  /**
+   * Forget this Home Assistant on this phone, its widgets and the watch; alerts to this phone stop. With
+   * `keepAlerts` (leaving one of several homes) push stays registered: the phone's one token serves every home.
+   */
+  signOut: (keepAlerts?: boolean) => Promise<void>;
   /** Re-read rooms and devices, e.g. after renaming or moving one. */
   reloadRegistry: () => void;
   /** Resolves false if HA refused (the user has already been told). */
@@ -264,12 +267,12 @@ export function HAProvider({ children }: { children: ReactNode }) {
     setCreds(next);
   };
 
-  const signOut = async () => {
+  const signOut = async (keepAlerts = false) => {
     await SecureStore.deleteItemAsync(KEY);
     forget();
     await SecureStore.deleteItemAsync('ha-widget', SHARED_KEYCHAIN).catch(() => {}); // the watch hears of it via WatchSync
     // Apple then refuses this phone's push token, so Home Assistant drops it; signing in again registers a new one.
-    if (Platform.OS !== 'web') Notifications.unregisterForNotificationsAsync().catch(() => {});
+    if (!keepAlerts && Platform.OS !== 'web') Notifications.unregisterForNotificationsAsync().catch(() => {});
     setConn(null);
     setError(undefined);
     setEntities({});

@@ -11,6 +11,8 @@ import { AnnounceSettings } from '@/components/announce-settings';
 import { Chip } from '@/components/chip';
 import { YourDevices } from '@/components/remove-devices';
 import { Card, Disclosure, Screen } from '@/components/screen';
+import { park, removeHome, useHomes } from '@/homes';
+import { manage, showPro, usePro } from '@/pro';
 import { ThemedText } from '@/components/themed-text';
 import { WallSetting } from '@/components/wall';
 import { DEVICE, Spacing } from '@/constants/theme';
@@ -23,6 +25,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export default function SettingsScreen() {
   const { creds, saved, away, conn, status, error, entities, save, signOut } = useHA();
+  const homes = useHomes(); // signing out of one of several homes keeps the others' alerts
   const demo = isDemo(creds);
   const { favourites, save: saveFavourites } = useFavourites();
   const exitDemo = () => {
@@ -181,7 +184,7 @@ export default function SettingsScreen() {
                     : `Kestrel forgets this Home Assistant and its login on this ${DEVICE}. Nothing in Home Assistant changes.`,
                   [
                     { text: 'Cancel', style: 'cancel' },
-                    { text: 'Sign out', style: 'destructive', onPress: signOut },
+                    { text: 'Sign out', style: 'destructive', onPress: () => signOut(homes.length > 0) },
                   ],
                 )
               }
@@ -198,6 +201,7 @@ export default function SettingsScreen() {
     return (
       <Screen title="Sign in" readable>
         {haCard}
+        <HomesSetting />
       </Screen>
     );
 
@@ -229,6 +233,10 @@ export default function SettingsScreen() {
       <AnnounceSettings />
 
       <WallSetting />
+
+      {!demo && <HomesSetting />}
+
+      <ProSetting />
 
       <AppearanceSetting />
 
@@ -359,6 +367,76 @@ const LOOKS: { key: Look; label: string; icon: SFSymbol }[] = [
   { key: 'light', label: 'Light', icon: 'sun.max' },
   { key: 'dark', label: 'Dark', icon: 'moon' },
 ];
+
+/** Pro: other Home Assistants saved on this phone, to switch to in one tap, and adding one. */
+function HomesSetting() {
+  const { creds, saved, conn, save, signOut } = useHA();
+  const homes = useHomes();
+  const { pro } = usePro();
+  const [name, setName] = useState<string>();
+  useEffect(() => {
+    conn?.sendMessagePromise<{ location_name?: string }>({ type: 'get_config' }).then((c) => setName(c.location_name), () => {});
+  }, [conn]);
+  if (!saved && !homes.length) return null;
+  const current = saved && creds ? { name: name || new URL(saved.url).hostname, creds: saved } : null;
+
+  return (
+    <Card>
+      <ThemedText type="smallBold">Homes</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {current ? `This is ${current.name}.` : 'Sign in to another home above, or go back to one of these.'}
+        {pro || homes.length ? '' : ' With Kestrel Pro, add the cottage or your parents’ place and switch in one tap.'}
+      </ThemedText>
+      {homes.map((h) => (
+        <View key={h.creds.url} style={styles.chips}>
+          <Chip icon="house" label={h.name} onPress={() => park(current, h).then(() => save(h.creds))} />
+          <Chip
+            icon="trash"
+            label="Forget"
+            onPress={() =>
+              Alert.alert(`Forget ${h.name}?`, 'Kestrel signs out of it on this phone.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Forget', style: 'destructive', onPress: () => void removeHome(h.creds.url) },
+              ])
+            }
+          />
+        </View>
+      ))}
+      {current && (
+        <View style={styles.chips}>
+          <Chip
+            icon="plus"
+            label="Add another home"
+            onPress={() => (pro ? park(current).then(() => signOut(true)) : showPro('Add more than one home'))}
+          />
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/** Kestrel Pro: what it is and how to get it, or manage it once subscribed. Only on iOS, where it's sold. */
+function ProSetting() {
+  const { pro } = usePro();
+  if (Platform.OS !== 'ios') return null;
+  return (
+    <Card>
+      <ThemedText type="smallBold">Kestrel Pro</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {pro
+          ? 'Thanks for supporting Kestrel. Guest passes, more homes, more faces, the energy bill, themes and icons are on.'
+          : 'Guest passes, more than one home, more faces, the energy bill, themes and app icons. Try it free for 7 days.'}
+      </ThemedText>
+      <View style={styles.chips}>
+        {pro ? (
+          <Chip icon="gearshape" label="Manage subscription" onPress={() => void manage()} />
+        ) : (
+          <Chip icon="sparkles" label="See Kestrel Pro" onPress={() => showPro()} />
+        )}
+      </View>
+    </Card>
+  );
+}
 
 function AppearanceSetting() {
   const look = useLook();
