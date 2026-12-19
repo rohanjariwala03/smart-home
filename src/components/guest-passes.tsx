@@ -8,6 +8,7 @@ import { Card } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { isDemo } from '@/demo';
 import { name as nameOf, useHA, type Creds } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
 import { showPro, usePro } from '@/pro';
@@ -48,6 +49,7 @@ export function GuestPasses() {
 
   const refresh = useCallback(() => {
     if (!creds || !pro) return;
+    if (isDemo(creds)) return setPasses([]); // nothing to ask: the sheet still shows how it works
     api<{ passes: Pass[] }>(creds, PASSES).then(
       (r) => setPasses(r.passes),
       (e: Error) => (e.message === 'missing' ? setPasses(null) : setPasses([])),
@@ -123,6 +125,8 @@ function NewPass({ creds, onClose }: { creds: Creds; onClose: (made: boolean) =>
   const toggle = (id: string) => setPicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
 
   const make = async () => {
+    if (isDemo(creds))
+      return Alert.alert('This is the demo house', 'Guest passes are made by your own Home Assistant. Sign in to it in Settings to send one.');
     setBusy(true);
     try {
       const made = await api<Pass & { url: string; home_only: boolean }>(creds, PASSES, {

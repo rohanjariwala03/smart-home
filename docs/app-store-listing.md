@@ -121,7 +121,8 @@ is made up, lives on the device and shows every screen. Live camera view needs r
 message instead.
 
 Kestrel Pro: in the demo house, Settings › Kestrel Pro › See Kestrel Pro opens the paywall (sandbox purchases work
-there). Guest passes need the Kestrel push integration in a real Home Assistant; the demo shows the card only.
+there). Settings › Guest passes › New guest pass shows how a pass is made; making one needs the Kestrel push integration in a
+real Home Assistant, so the demo house says so instead.
 
 ## In-app purchases (subscription group "Kestrel Pro")
 
