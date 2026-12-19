@@ -4,6 +4,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { name, unavailable, useHA } from '@/ha';
+import { useTheme } from '@/hooks/use-theme';
 import { useOptimistic } from '@/optimistic';
 
 // On/off row for any entity. Defaults suit lights and switches (turn_on/turn_off);
@@ -17,6 +18,7 @@ export function Toggle({ entity, label, isOn, onChange, status }: {
   status?: (on: boolean, pending: boolean) => string;
 }) {
   const { call } = useHA();
+  const theme = useTheme();
   const off = unavailable(entity);
   const domain = entity.entity_id.split('.')[0];
   const shown = useOptimistic(entity, isOn ?? entity.state === 'on');
@@ -29,6 +31,7 @@ export function Toggle({ entity, label, isOn, onChange, status }: {
         {sub && <ThemedText type="small" themeColor="textSecondary">{sub}</ThemedText>}
       </View>
       <Switch
+        trackColor={theme.accent ? { true: theme.accent } : undefined}
         disabled={off}
         value={shown.isOn}
         onValueChange={(on) =>

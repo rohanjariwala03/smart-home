@@ -61,6 +61,18 @@ PRIVATE BY DESIGN
 TRY IT FIRST
 • No Home Assistant yet? Tap "Try the demo house" on the welcome screen to look around.
 
+KESTREL PRO (OPTIONAL)
+• Guest passes: a link for a cleaner, dog walker or guest that works only the devices you pick, until it ends
+• More than one home: the cottage or your parents' place, one tap apart
+• Teach the cameras more than 3 faces
+• Energy bill: this month's cost so far and which devices use the most
+• Accent colours and app icons
+Everything else in Kestrel is free. Kestrel Pro is $2.99 a month or $19.99 a year, with a 7-day free trial for new
+subscribers. Payment is charged to your Apple ID when you confirm (after the trial, if you have one). It renews
+automatically unless cancelled at least 24 hours before the end of the period, in Settings › Apple ID ›
+Subscriptions. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ · Privacy:
+https://rohanjariwala.web.app/kestrel/privacy/
+
 Kestrel needs a Home Assistant server (2025.1 or newer recommended) on your network or reachable remotely. Kestrel is
 an independent app and is not affiliated with or endorsed by Home Assistant or the Open Home Foundation.
 
@@ -107,6 +119,17 @@ app without a server, tap "Try the demo house" on the welcome screen that opens 
 smarthome://demo). The demo house
 is made up, lives on the device and shows every screen. Live camera view needs real cameras, so in the demo it shows a
 message instead.
+
+Kestrel Pro: in the demo house, Settings › Kestrel Pro › See Kestrel Pro opens the paywall (sandbox purchases work
+there). Settings › Guest passes › New guest pass shows how a pass is made; making one needs the Kestrel push integration in a
+real Home Assistant, so the demo house says so instead.
+
+## In-app purchases (subscription group "Kestrel Pro")
+
+- com.rohanjariwala.kestrel.pro.yearly: Kestrel Pro (Yearly), $19.99, 1 year, intro offer: free for 1 week (new subscribers)
+- com.rohanjariwala.kestrel.pro.monthly: Kestrel Pro (Monthly), $2.99, 1 month, intro offer: free for 1 week
+- Display name "Kestrel Pro"; description (55): "Guest passes, more homes, faces, energy bill, themes."
+- Review screenshot: the paywall (Settings › See Kestrel Pro).
 
 ## Privacy ("nutrition label")
 

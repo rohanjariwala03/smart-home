@@ -49,6 +49,7 @@
       "expo-secure-store",
       "./plugins/with-scene-lifecycle",
       "./plugins/with-app-shortcuts",
+      "./plugins/with-app-icons",
       "@bacons/apple-targets",
       "expo-video",
       [

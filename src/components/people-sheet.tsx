@@ -11,6 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { isEcho, name as nameOf, players, switchables, useHA } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
+import { FREE_FACES, showPro, usePro } from '@/pro';
 import { addPhotos, auth, faceUrl, removePerson, usePeople } from '@/vision';
 
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N}_ .'-]{0,39}$/u; // what Blink Vision accepts as a name
@@ -32,6 +33,7 @@ export function PeopleSheet({ onClose }: { onClose: () => void }) {
   const { people, error, refresh } = usePeople();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState<string>();
+  const { pro } = usePro();
   const [problems, setProblems] = useState<string[]>([]);
 
   const teach = async (who: string) => {
@@ -122,7 +124,12 @@ export function PeopleSheet({ onClose }: { onClose: () => void }) {
                     icon="photo.on.rectangle"
                     label="Choose photos"
                     disabled={!!busy || !NAME.test(name.trim())}
-                    onPress={() => teach(name.trim())}
+                    onPress={() =>
+                      // People taught before Pro existed stay; only adding past the free ones needs Pro.
+                      !pro && (people?.length ?? 0) >= FREE_FACES
+                        ? showPro(`Recognize more than ${FREE_FACES} people`)
+                        : teach(name.trim())
+                    }
                   />
                 )}
               </View>

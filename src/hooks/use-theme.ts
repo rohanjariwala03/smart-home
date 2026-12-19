@@ -3,12 +3,14 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
+import { ACCENTS, useAccent } from '@/appearance';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function useTheme() {
   const scheme = useColorScheme();
   const theme = scheme === 'unspecified' ? 'light' : scheme;
+  const accent: string = ACCENTS[useAccent()];
 
-  return Colors[theme];
+  return { ...Colors[theme], accent };
 }
