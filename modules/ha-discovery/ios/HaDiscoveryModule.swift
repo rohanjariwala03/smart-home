@@ -11,6 +11,32 @@ public class HaDiscoveryModule: Module {
     AsyncFunction("find") { (seconds: Double) async -> [[String: String]] in
       await Finder().run(seconds: seconds)
     }
+
+    // True when iOS blocks this app from the home network (Settings › Apps › Kestrel › Local Network is off, or
+    // "Don't Allow" was chosen). Sign-in still works then, in Safari's login sheet, so this is easy to miss.
+    AsyncFunction("localNetworkDenied") { (host: String, port: Int) async -> Bool in
+      await withCheckedContinuation { done in
+        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { return done.resume(returning: false) }
+        let connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: .tcp)
+        let queue = DispatchQueue(label: "ha-discovery.reach")
+        var answered = false
+        let finish = { (denied: Bool) in
+          guard !answered else { return }
+          answered = true
+          connection.cancel()
+          done.resume(returning: denied)
+        }
+        connection.stateUpdateHandler = { state in
+          switch state {
+          case .waiting, .failed: finish(connection.currentPath?.unsatisfiedReason == .localNetworkDenied)
+          case .ready: finish(false)
+          default: break
+          }
+        }
+        connection.start(queue: queue)
+        queue.asyncAfter(deadline: .now() + 3) { finish(false) }
+      }
+    }
   }
 }
 
