@@ -1,0 +1,44 @@
+{
+  "name": "kestrel-mac",
+  "productName": "Kestrel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kestrel for Mac: the Kestrel app's web build in an Electron window, plus a menu bar popover.",
+  "main": "main.cjs",
+  "scripts": {
+    "web": "./build-web.sh",
+    "start": "./build-web.sh && electron .",
+    "app": "./build-web.sh && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dir",
+    "release": "./release.sh"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "productName": "Kestrel",
+    "copyright": "Rohan Jariwala",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icon.png",
+      "trayTemplate.png",
+      "trayTemplate@2x.png",
+      "web/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.lifestyle",
+      "icon": "icon.png",
+      "target": [
+        "dir"
+      ],
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Kestrel connects to your Home Assistant on your home network.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
+  }
+}

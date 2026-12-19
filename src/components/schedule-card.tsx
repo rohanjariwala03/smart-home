@@ -1,6 +1,6 @@
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useRef, useState } from 'react';
-import { Alert, Button, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { leftOpenId, removeAutomation, setLeftOpenAlert, useAutomation, useAutomationConfig, useNotifyServices } from '@/automations';
 import { AlertsSetup } from '@/components/alerts-setup';
@@ -119,7 +119,9 @@ export function ScheduleCard({ entity }: { entity: HassEntity }) {
           }}
         />
       ) : (
-        <Button title="Add schedule" disabled={!creds} onPress={() => setAdding(true)} />
+        <View style={styles.row}>
+          <Chip icon="plus" label="Add schedule" disabled={!creds} onPress={() => setAdding(true)} />
+        </View>
       )}
 
       {!coded && domain !== 'vacuum' && domain !== 'alarm_control_panel' && (domain !== 'cover' || guarded(entity)) && (
@@ -191,9 +193,9 @@ function NewSchedule({ actions, onSave, onCancel }: {
         ))}
       </View>
       <View style={styles.row}>
-        <Button title="Cancel" color="#888" onPress={onCancel} />
+        <Chip label="Cancel" onPress={onCancel} />
         <View style={styles.flex} />
-        <Button title="Save" disabled={!days.length} onPress={() => onSave({ service, when, days })} />
+        <Chip icon="checkmark" label="Save" selected disabled={!days.length} onPress={() => onSave({ service, when, days })} />
       </View>
     </View>
   );

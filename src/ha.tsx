@@ -13,7 +13,7 @@ import {
   type HassEntity,
 } from 'home-assistant-js-websocket';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 
 import { pickAddress } from '@/pick-address';
 import { DEMO_CREDS, DEMO_REGISTRY, demoCall, demoEntities, setDemo, useDemo } from '@/demo';
@@ -269,7 +269,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
     forget();
     await SecureStore.deleteItemAsync('ha-widget', SHARED_KEYCHAIN).catch(() => {}); // the watch hears of it via WatchSync
     // Apple then refuses this phone's push token, so Home Assistant drops it; signing in again registers a new one.
-    Notifications.unregisterForNotificationsAsync().catch(() => {});
+    if (Platform.OS !== 'web') Notifications.unregisterForNotificationsAsync().catch(() => {});
     setConn(null);
     setError(undefined);
     setEntities({});
