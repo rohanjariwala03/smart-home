@@ -145,6 +145,7 @@ export const MATERIAL: Record<string, AndroidSymbol> = {
   'speaker.wave.3.fill': 'volume_up',
   'spigot.fill': 'valve',
   'square.and.arrow.down': 'download',
+  'square.and.arrow.up': 'share',
   'square.grid.2x2.fill': 'grid_view',
   star: 'star',
   'star.fill': 'star',

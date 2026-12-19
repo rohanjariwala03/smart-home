@@ -10,6 +10,7 @@ import { AddDeviceSheet, DiscoveredList, type SheetStart } from '@/components/ad
 import { AnnounceSettings } from '@/components/announce-settings';
 import { Chip } from '@/components/chip';
 import { YourDevices } from '@/components/remove-devices';
+import { GuestPasses } from '@/components/guest-passes';
 import { Card, Disclosure, Screen } from '@/components/screen';
 import { park, removeHome, useHomes } from '@/homes';
 import { manage, showPro, usePro } from '@/pro';
@@ -274,6 +275,8 @@ export default function SettingsScreen() {
           </View>
         </Card>
       )}
+
+      {ready && creds && !demo && <GuestPasses />}
 
       {creds && !demo && haCard}
     </Screen>
