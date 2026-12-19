@@ -82,6 +82,12 @@ smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,
 
 ## What's New
 
+1.1.0:
+
+- Kestrel Pro: guest passes, more than one home, more than 3 recognized faces, your energy bill, accent colours and app icons. $2.99 a month or $19.99 a year, free for the first week. Everything else stays free.
+- Guest passes: send a link that opens chosen locks, lights and doors until it expires. Needs Kestrel push 1.1.
+- Energy bill: this month's cost so far, an estimate for the month, and the devices that used the most.
+
 1.0.2:
 
 - New app icon.
