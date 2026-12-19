@@ -2,7 +2,7 @@ import type { Connection } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Share, StyleSheet, TextInput, View } from 'react-native';
 
-import { findHomeAssistant, type FoundHA } from '../../modules/ha-discovery';
+import { findHomeAssistant, localNetworkDenied, type FoundHA } from '../../modules/ha-discovery';
 
 import type { SFSymbol } from '@/components/symbol';
 import { ACCENTS, setAccent, setLook, useAccent, useLook, type Accent, type Look } from '@/appearance';
@@ -127,7 +127,11 @@ export default function SettingsScreen() {
                 if (next) await save({ url: trimmedUrl, token: next, remote: trimmedRemote });
                 setSigning(undefined);
               } catch (e: any) {
-                setSigning(`Couldn’t sign in: ${e?.message ?? e}`);
+                setSigning(
+                  (await localNetworkDenied(trimmedUrl))
+                    ? 'Couldn’t sign in: iOS is blocking Kestrel from your home network. Turn on Local Network for Kestrel in Settings › Apps › Kestrel, then try again.'
+                    : `Couldn’t sign in: ${e?.message ?? e}`,
+                );
               }
             }}
           />
