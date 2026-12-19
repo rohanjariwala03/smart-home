@@ -276,7 +276,7 @@ export default function SettingsScreen() {
         </Card>
       )}
 
-      {ready && creds && <GuestPasses />}
+      {(ready || demo) && creds && <GuestPasses />}
 
       {creds && !demo && haCard}
     </Screen>
