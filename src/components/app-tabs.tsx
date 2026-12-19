@@ -1,14 +1,17 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { Platform, useColorScheme } from 'react-native';
 
+import { ACCENTS, useAccent } from '@/appearance';
 import { Colors } from '@/constants/theme';
 
 export default function AppTabs() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+  const accent = ACCENTS[useAccent()] || undefined;
 
   return (
     <NativeTabs
+      tintColor={accent}
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
       labelStyle={{ selected: { color: colors.text } }}

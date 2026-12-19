@@ -5,7 +5,7 @@ import { Alert, Linking, Platform, Share, StyleSheet, TextInput, View } from 're
 import { findHomeAssistant, type FoundHA } from '../../modules/ha-discovery';
 
 import type { SFSymbol } from '@/components/symbol';
-import { setLook, useLook, type Look } from '@/appearance';
+import { ACCENTS, setAccent, setLook, useAccent, useLook, type Accent, type Look } from '@/appearance';
 import { AddDeviceSheet, DiscoveredList, type SheetStart } from '@/components/add-device';
 import { AnnounceSettings } from '@/components/announce-settings';
 import { Chip } from '@/components/chip';
@@ -13,6 +13,7 @@ import { YourDevices } from '@/components/remove-devices';
 import { Card, Disclosure, Screen } from '@/components/screen';
 import { park, removeHome, useHomes } from '@/homes';
 import { manage, showPro, usePro } from '@/pro';
+import { store } from '../../modules/store';
 import { ThemedText } from '@/components/themed-text';
 import { WallSetting } from '@/components/wall';
 import { DEVICE, Spacing } from '@/constants/theme';
@@ -240,6 +241,8 @@ export default function SettingsScreen() {
 
       <AppearanceSetting />
 
+      <ThemeSetting />
+
       {ready && Platform.OS === 'ios' && (
         <Card>
           <ThemedText type="smallBold">Apple TV</ThemedText>
@@ -434,6 +437,55 @@ function ProSetting() {
           <Chip icon="sparkles" label="See Kestrel Pro" onPress={() => showPro()} />
         )}
       </View>
+    </Card>
+  );
+}
+
+const ICONS: [string | null, string][] = [
+  [null, 'Espresso'],
+  ['AppIcon-Night', 'Night'],
+  ['AppIcon-Forest', 'Forest'],
+  ['AppIcon-Daylight', 'Daylight'],
+  ['AppIcon-Mono', 'Mono'],
+];
+
+/** Pro: accent colour, and on iOS the app icon. Without Pro, choosing one opens the paywall. */
+function ThemeSetting() {
+  const accent = useAccent();
+  const { pro } = usePro();
+  const [icon, setIcon] = useState<string | null>(null);
+  useEffect(() => void store?.icon().then(setIcon, () => {}), []);
+  const gate = (go: () => void) => (pro ? go() : showPro('Make Kestrel yours with themes and icons'));
+  return (
+    <Card>
+      <ThemedText type="smallBold">Accent colour</ThemedText>
+      <View style={styles.chips}>
+        {(Object.keys(ACCENTS) as Accent[]).map((a) => (
+          <Chip
+            key={a}
+            label={a[0].toUpperCase() + a.slice(1)}
+            selected={accent === a}
+            onPress={() => (a === 'default' ? setAccent(a) : gate(() => setAccent(a)))}
+          />
+        ))}
+      </View>
+      {store && (
+        <>
+          <ThemedText type="smallBold">App icon</ThemedText>
+          <View style={styles.chips}>
+            {ICONS.map(([name, label]) => (
+              <Chip
+                key={label}
+                label={label}
+                selected={icon === name}
+                onPress={() =>
+                  gate(() => store!.setIcon(name).then(() => setIcon(name), (e: Error) => Alert.alert('Couldn’t change the icon', e.message)))
+                }
+              />
+            ))}
+          </View>
+        </>
+      )}
     </Card>
   );
 }

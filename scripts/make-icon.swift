@@ -8,10 +8,10 @@ let gold = NSColor(srgbRed: 0.96, green: 0.80, blue: 0.53, alpha: 1)
 let goldDeep = NSColor(srgbRed: 0.91, green: 0.64, blue: 0.30, alpha: 1)
 let lamp = NSColor(srgbRed: 1.0, green: 0.83, blue: 0.45, alpha: 1)
 
-/// Espresso brown, dark at the bottom.
-func background(_ r: CGRect) {
-  NSGradient(starting: NSColor(srgbRed: 0.24, green: 0.15, blue: 0.10, alpha: 1),
-             ending: NSColor(srgbRed: 0.09, green: 0.05, blue: 0.03, alpha: 1))!.draw(in: r, angle: -90)
+/// Espresso brown, dark at the bottom (or another pair of colours, top first).
+func background(_ r: CGRect, _ top: [CGFloat] = [0.24, 0.15, 0.10], _ bottom: [CGFloat] = [0.09, 0.05, 0.03]) {
+  NSGradient(starting: NSColor(srgbRed: top[0], green: top[1], blue: top[2], alpha: 1),
+             ending: NSColor(srgbRed: bottom[0], green: bottom[1], blue: bottom[2], alpha: 1))!.draw(in: r, angle: -90)
 }
 
 /// The mark in a 1024 × 1024 box (y down), scaled into `r`. `solid` draws it in one colour (Android's monochrome icon).
@@ -124,4 +124,12 @@ png("icon.png", 1024, opaque: false, dir: "mac") { r in
 for (name, size) in [("trayTemplate.png", 18), ("trayTemplate@2x.png", 36)] {
   png(name, size, opaque: false, dir: "mac") { r in mark(in: r.insetBy(dx: -r.width * 0.06, dy: -r.height * 0.06), solid: .black) }
 }
+// Kestrel Pro's other app icons (plugins/with-app-icons.js puts them in the iOS asset catalog).
+png("icon-night.png", 1024, opaque: true) { r in background(r, [0.11, 0.15, 0.30], [0.03, 0.04, 0.11]); mark(in: r) }
+png("icon-forest.png", 1024, opaque: true) { r in background(r, [0.10, 0.24, 0.17], [0.02, 0.08, 0.05]); mark(in: r) }
+png("icon-daylight.png", 1024, opaque: true) { r in
+  background(r, [1.0, 0.97, 0.90], [0.94, 0.86, 0.72])
+  mark(in: r, solid: NSColor(srgbRed: 0.16, green: 0.10, blue: 0.07, alpha: 1))
+}
+png("icon-mono.png", 1024, opaque: true) { r in background(r, [0.12, 0.12, 0.12], [0, 0, 0]); mark(in: r, solid: .white) }
 print("Wrote icon images to \(out) and mac")

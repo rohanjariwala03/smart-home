@@ -9,6 +9,8 @@ type Native = {
   active(): Promise<string[]>;
   restore(): Promise<void>;
   manage(): Promise<void>;
+  icon(): Promise<string | null>;
+  setIcon(name: string | null): Promise<void>;
   addListener(event: 'change', listener: () => void): EventSubscription;
 };
 

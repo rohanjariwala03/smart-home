@@ -1,7 +1,7 @@
 import ExpoModulesCore
 import StoreKit
 
-// Kestrel Pro with StoreKit 2. StoreKit checks each transaction's signature on the phone, so there's no server:
+// Kestrel Pro with StoreKit 2 (and its app icons, below). StoreKit checks each transaction's signature on the phone, so there's no server:
 // `active` lists the products the App Store says this Apple ID owns right now (renewed, not refunded or expired).
 public class StoreModule: Module {
   private var updates: Task<Void, Never>?
@@ -10,9 +10,9 @@ public class StoreModule: Module {
     Name("Store")
     Events("change")
 
-    OnCreate {
+    OnCreate { [weak self] in
       // Renewals, Ask to Buy approvals and purchases on other devices arrive here; they must be finished.
-      updates = Task { [weak self] in
+      self?.updates = Task { [weak self] in
         for await result in Transaction.updates {
           if case let .verified(transaction) = result { await transaction.finish() }
           self?.sendEvent("change")
@@ -60,6 +60,14 @@ public class StoreModule: Module {
 
     /** Restore: asks the App Store for this Apple ID's purchases (it may ask to sign in). */
     AsyncFunction("restore") { () async throws in try await AppStore.sync() }
+
+    // Pro's other app icons (plugins/with-app-icons.js); nil is the normal one. iOS shows its own "icon changed" alert.
+    AsyncFunction("icon") { () -> String? in UIApplication.shared.alternateIconName }.runOnQueue(.main)
+    AsyncFunction("setIcon") { (name: String?, promise: Promise) in
+      UIApplication.shared.setAlternateIconName(name) { error in
+        if let error { promise.reject("ICON", error.localizedDescription) } else { promise.resolve() }
+      }
+    }.runOnQueue(.main)
 
     AsyncFunction("manage") { () async throws in
       guard let scene = await UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene else { return }

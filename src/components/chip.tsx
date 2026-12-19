@@ -13,7 +13,7 @@ export function Chip({ icon, label, selected, disabled, onPress }: {
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const fg = selected ? theme.background : theme.text;
+  const fg = selected ? (theme.accent ? '#000' : theme.background) : theme.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -25,7 +25,7 @@ export function Chip({ icon, label, selected, disabled, onPress }: {
       }}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: selected ? theme.text : theme.backgroundSelected },
+        { backgroundColor: selected ? theme.accent || theme.text : theme.backgroundSelected },
         disabled && styles.dim,
         pressed && styles.pressed,
       ]}>
