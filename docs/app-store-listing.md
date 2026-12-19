@@ -70,6 +70,11 @@ smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,
 
 ## What's New
 
+1.0.3:
+
+- Hub offline? Kestrel now tells you when iOS is blocking it from your home network, with a button to turn it on in Settings.
+- It also spots a Home Assistant address that's missing :8123.
+
 1.0.2:
 
 - New app icon.
