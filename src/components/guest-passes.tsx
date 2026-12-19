@@ -44,12 +44,13 @@ async function api<T>(creds: Creds, path: string, init?: { method: string; body?
 export function GuestPasses() {
   const { creds } = useHA();
   const { pro } = usePro();
-  const [passes, setPasses] = useState<Pass[] | null>(); // null: the integration (or its guest passes) isn't there
+  const [fetched, setPasses] = useState<Pass[] | null>(); // null: the integration (or its guest passes) isn't there
+  const passes = isDemo(creds) ? [] : fetched;
   const [making, setMaking] = useState(false);
 
   const refresh = useCallback(() => {
     if (!creds || !pro) return;
-    if (isDemo(creds)) return setPasses([]); // nothing to ask: the sheet still shows how it works
+    if (isDemo(creds)) return; // nothing to ask: the sheet still shows how it works
     api<{ passes: Pass[] }>(creds, PASSES).then(
       (r) => setPasses(r.passes),
       (e: Error) => (e.message === 'missing' ? setPasses(null) : setPasses([])),
