@@ -1,13 +1,15 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Chip } from '@/components/chip';
 import { SymbolView } from '@/components/symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useHA, type Status } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
+import { localNetworkDenied } from '../../modules/ha-discovery';
 
 const BANNER: Partial<Record<Status, string>> = {
   'no-config': 'Not set up yet: connect to your Home Assistant under Settings.',
@@ -32,7 +34,7 @@ export function Screen({ title, subtitle, action, readable, scrollRef, children 
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={['top']}>
-        <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, readable && styles.readable]}>
+        <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, readable && styles.readable, Platform.OS === 'web' && styles.belowTabs]}>
           <View style={styles.header}>
             <View style={styles.flex}>
               <ThemedText style={styles.title} maxFontSizeMultiplier={1.3}>
@@ -69,13 +71,44 @@ function useOffline(status: Status, error?: string) {
   return (status === 'error' && error !== 'Invalid token') || long;
 }
 
+/** Why it's offline, when the app can tell: iOS blocking the home network, or an address missing HA's port. */
 function HubOffline() {
+  const { saved } = useHA();
+  const [denied, setDenied] = useState(false);
+  useEffect(() => {
+    if (saved?.url) localNetworkDenied(saved.url).then(setDenied, () => {});
+  }, [saved?.url]);
+  const noPort = !!saved?.url && /^http:\/\/[^/:]+\/?$/.test(saved.url); // http://homeassistant.local: HA listens on 8123
+
+  if (denied)
+    return (
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <View style={styles.header}>
+          <SymbolView name="wifi.exclamationmark" size={20} tintColor="#FF9F0A" />
+          <ThemedText type="smallBold" style={styles.flex}>Kestrel can’t use your home network</ThemedText>
+        </View>
+        <ThemedText type="small" themeColor="textSecondary">
+          iOS is blocking Kestrel from your Wi-Fi, so it can’t reach Home Assistant at home. Turn on Local Network for
+          Kestrel in Settings, then come back.
+        </ThemedText>
+        <View style={styles.chips}>
+          <Chip icon="gearshape.fill" label="Open Settings" onPress={() => void Linking.openSettings()} />
+        </View>
+      </ThemedView>
+    );
+
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
       <View style={styles.header}>
         <SymbolView name="wifi.exclamationmark" size={20} tintColor="#FF9F0A" />
         <ThemedText type="smallBold" style={styles.flex}>Hub offline</ThemedText>
       </View>
+      {noPort && (
+        <ThemedText type="small">
+          The address has no port. Home Assistant usually needs :8123 at the end, e.g. {saved?.url.replace(/\/$/, '')}:8123
+          (Settings › Home Assistant).
+        </ThemedText>
+      )}
       <ThemedText type="small" themeColor="textSecondary">
         Home Assistant isn’t answering: it may be off, restarting or asleep, or this phone is away from home without an
         away address (Settings › Home Assistant). What you see may be out of date, and alerts and schedules wait until
@@ -131,8 +164,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   content: { padding: Spacing.three, gap: Spacing.four, paddingBottom: BottomTabInset + Spacing.three },
+  belowTabs: { paddingTop: 64 }, // Mac app: the tab bar sits on top of the page, beside the window's traffic lights
   readable: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   banner: { padding: Spacing.three, borderRadius: 12 },
   card: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   dim: { opacity: 0.45 },
 });
