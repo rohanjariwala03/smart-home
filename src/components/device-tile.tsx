@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef, type ElementRef } from 'react';
+import { useEffect, useRef, useState, type ElementRef } from 'react';
 import { Alert, findNodeHandle, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolateColor,
@@ -18,6 +18,7 @@ import { removeAutomation, setTimer, timerId } from '@/automations';
 import { climateLook } from '@/climate';
 import { showActionSheet } from '@/components/action-sheet';
 import { tintOf, useIconMotion } from '@/components/icon-motion';
+import { QuickControl, slideOf } from '@/components/quick-control';
 import { until, useTimer } from '@/components/device-extras';
 import { VACUUM_STATE } from '@/components/device-sheet';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
@@ -373,6 +374,8 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
     backgroundColor: interpolateColor(progress.value, [0, 1], [theme.backgroundSelected, onBg]),
     transform: [{ scale: pop.value }],
   }));
+  // The whole tile warms up in the device's colour while it's on, so what's on reads at a glance.
+  const fillStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   const toggle = () => {
     tapped.current = true;
@@ -380,6 +383,13 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
   };
   const tile = useRef<ElementRef<typeof Pressable>>(null);
   const menu = useTileMenu(entity, isOn, flip && toggle, onSettings, tile);
+  // Press and hold: a big slider for what can be dimmed, opened or sped up (Apple Home style); the menu otherwise.
+  const [sliding, setSliding] = useState(false);
+  const hold = () => {
+    if (off || !slideOf(entity)) return menu();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSliding(true);
+  };
 
   return (
     <Pressable
@@ -388,17 +398,18 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
       accessibilityLabel={`${name(entity)}, ${state}`}
       accessibilityHint="Opens timers, schedules and settings"
       onPress={onSettings}
-      onLongPress={menu}
+      onLongPress={hold}
       accessibilityActions={[{ name: 'longpress', label: 'More options' }]}
       onAccessibilityAction={menu}
       style={({ pressed }) => [styles.tile, { width, backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
+      <Animated.View pointerEvents="none" style={[styles.fill, { backgroundColor: `rgba(${r},${g},${b},0.16)` }, fillStyle]} />
       <Pressable
         disabled={off}
         accessibilityRole={flip ? 'switch' : 'button'}
         accessibilityLabel={name(entity)}
         accessibilityState={flip ? { checked: isOn, disabled: off } : { disabled: off }}
         hitSlop={8}
-        onLongPress={menu}
+        onLongPress={hold}
         onPress={flip ? toggle : onSettings}>
         <Animated.View style={[styles.icon, iconStyle, off && styles.dim]}>
           {reading != null ? (
@@ -420,6 +431,17 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
           {timer}
         </ThemedText>
       </View>
+      {sliding && (
+        <QuickControl
+          entity={entity}
+          color={`rgb(${r},${g},${b})`}
+          onClose={() => setSliding(false)}
+          onMore={() => {
+            setSliding(false);
+            setTimeout(menu, 350); // after the slider has faded out
+          }}
+        />
+      )}
     </Pressable>
   );
 }
@@ -472,6 +494,7 @@ export function Placeholders({ count, width }: { count: number; width: number })
 
 const styles = StyleSheet.create({
   tile: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingHorizontal: 12, minHeight: 64 },
+  fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 14 },
   reading: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   icon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },

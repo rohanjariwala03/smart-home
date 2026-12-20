@@ -21,6 +21,9 @@
         ],
         "NSSupportsLiveActivities": true,
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.developer.weatherkit": true
       }
     },
     "android": {

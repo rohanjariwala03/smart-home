@@ -26,7 +26,7 @@ import { Chip } from '@/components/chip';
 import { DeviceSheet } from '@/components/device-sheet';
 import { HalloweenBoard, useHalloweenBoard } from '@/components/halloween';
 import { ThermostatCard } from '@/components/thermostat';
-import { sky, useForecast, WeatherSheet } from '@/components/weather';
+import { sky, useWeather, WeatherSheet } from '@/components/weather';
 import { LiveTile } from '@/components/live-grid';
 import { LiveView } from '@/components/live-view';
 import { HaLiveView } from '@/components/ha-live';
@@ -512,12 +512,11 @@ function Label({ title, sub, dark }: { title: string; sub?: string; dark?: boole
 }
 
 function WeatherTile({ size }: { size: number }) {
-  const { conn, entities } = useHA();
   const now = useNow();
   const [open, setOpen] = useState(false);
-  const weather = byDomain(entities, 'weather')[0];
-  const today = useForecast(conn, weather?.entity_id, 'daily')[0];
-  const hours = useForecast(conn, weather?.entity_id, 'hourly').slice(1, 6);
+  const { weather, daily, hourly } = useWeather();
+  const today = daily[0];
+  const hours = hourly.slice(1, 6);
   const [label, icon] = sky(weather?.state);
   const temp = weather?.attributes.temperature;
   const round = (n?: number) => (n === undefined ? '–' : Math.round(n));

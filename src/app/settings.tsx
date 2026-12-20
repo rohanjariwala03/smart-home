@@ -9,6 +9,7 @@ import { ACCENTS, setAccent, setLook, useAccent, useLook, type Accent, type Look
 import { AddDeviceSheet, DiscoveredList, type SheetStart } from '@/components/add-device';
 import { AnnounceSettings } from '@/components/announce-settings';
 import { Chip } from '@/components/chip';
+import { REFRESH_CHOICES, useCameraRefresh } from '@/components/camera-strip';
 import { YourDevices } from '@/components/remove-devices';
 import { GuestPasses } from '@/components/guest-passes';
 import { Card, Disclosure, Screen } from '@/components/screen';
@@ -247,6 +248,7 @@ export default function SettingsScreen() {
       <AppearanceSetting />
 
       <ThemeSetting />
+      <CameraRefreshSetting />
 
       {ready && Platform.OS === 'ios' && (
         <Card>
@@ -493,6 +495,23 @@ function ThemeSetting() {
           </View>
         </>
       )}
+    </Card>
+  );
+}
+
+function CameraRefreshSetting() {
+  const [seconds, setSeconds] = useCameraRefresh();
+  return (
+    <Card>
+      <ThemedText type="smallBold">Camera pictures on Home</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        How often the camera pictures refresh while Home is open. More often uses more data and battery-powered cameras&apos; batteries.
+      </ThemedText>
+      <View style={styles.chips}>
+        {REFRESH_CHOICES.map((s) => (
+          <Chip key={s} label={s ? `Every ${s} s` : 'Off'} selected={seconds === s} onPress={() => setSeconds(s)} />
+        ))}
+      </View>
     </Card>
   );
 }

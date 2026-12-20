@@ -12,5 +12,6 @@ export function useTheme() {
   const theme = scheme === 'unspecified' ? 'light' : scheme;
   const accent: string = ACCENTS[useAccent()];
 
-  return { ...Colors[theme], accent };
+  // tint is Kestrel gold unless a Pro accent colour is chosen.
+  return { ...Colors[theme], accent, tint: accent || Colors[theme].tint };
 }

@@ -1,5 +1,7 @@
 import ExpoModulesCore
+import CoreLocation
 import Network
+import WeatherKit
 
 // Home Assistant advertises _home-assistant._tcp over Bonjour (its zeroconf integration, on by default), with its
 // name and address in the TXT record. The app's Info.plist lists the service type (NSBonjourServices), or iOS
@@ -14,6 +16,42 @@ public class HaDiscoveryModule: Module {
 
     // True when iOS blocks this app from the home network (Settings › Apps › Kestrel › Local Network is off, or
     // "Don't Allow" was chosen). Sign-in still works then, in Safari's login sheet, so this is easy to miss.
+    // Apple Weather for the home's location (from Home Assistant), shaped like Home Assistant's weather entity and
+    // forecasts so the weather card shows either. Used only when Home Assistant has no weather entity.
+    AsyncFunction("weather") { (lat: Double, lon: Double, imperial: Bool) async throws -> [String: Any] in
+      let service = WeatherService.shared
+      let w = try await service.weather(for: CLLocation(latitude: lat, longitude: lon))
+      let mark = try await service.attribution
+      let temp = { (t: Measurement<UnitTemperature>) in t.converted(to: imperial ? .fahrenheit : .celsius).value }
+      let speed = { (s: Measurement<UnitSpeed>) in s.converted(to: imperial ? .milesPerHour : .kilometersPerHour).value }
+      let iso = ISO8601DateFormatter()
+      let now = w.currentWeather
+      let hourly = w.hourlyForecast.forecast.filter { $0.date > Date().addingTimeInterval(-3600) }.prefix(25).map { h -> [String: Any] in
+        ["datetime": iso.string(from: h.date), "condition": condition(h.condition, day: h.isDaylight), "temperature": temp(h.temperature),
+         "precipitation_probability": (h.precipitationChance * 100).rounded(), "wind_speed": speed(h.wind.speed)]
+      }
+      let daily = w.dailyForecast.forecast.prefix(10).map { d -> [String: Any] in
+        ["datetime": iso.string(from: d.date), "condition": condition(d.condition, day: true), "temperature": temp(d.highTemperature),
+         "templow": temp(d.lowTemperature), "precipitation_probability": (d.precipitationChance * 100).rounded(),
+         "precipitation": (d.precipitationAmount.converted(to: imperial ? .inches : .millimeters).value * 10).rounded() / 10]
+      }
+      return [
+        "state": condition(now.condition, day: now.isDaylight),
+        "updated": iso.string(from: now.date),
+        "attributes": [
+          "temperature": temp(now.temperature), "apparent_temperature": temp(now.apparentTemperature),
+          "dew_point": temp(now.dewPoint), "humidity": (now.humidity * 100).rounded(), "uv_index": now.uvIndex.value,
+          "wind_speed": speed(now.wind.speed), "wind_speed_unit": imperial ? "mph" : "km/h",
+          "wind_bearing": now.wind.direction.converted(to: .degrees).value,
+          "pressure": now.pressure.converted(to: imperial ? .inchesOfMercury : .hectopascals).value, "pressure_unit": imperial ? "inHg" : "hPa",
+          "precipitation_unit": imperial ? "in" : "mm",
+        ],
+        "hourly": Array(hourly), "daily": Array(daily),
+        "legal": mark.legalPageURL.absoluteString,
+        "markDark": mark.combinedMarkDarkURL.absoluteString, "markLight": mark.combinedMarkLightURL.absoluteString,
+      ]
+    }
+
     AsyncFunction("localNetworkDenied") { (host: String, port: Int) async -> Bool in
       await withCheckedContinuation { done in
         guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { return done.resume(returning: false) }
@@ -64,5 +102,23 @@ private final class Finder: @unchecked Sendable {
         done.resume(returning: Array(self.found.values))
       }
     }
+  }
+}
+
+/// Apple's condition as one of Home Assistant's weather conditions (what the card's icons and words are keyed by).
+private func condition(_ c: WeatherCondition, day: Bool) -> String {
+  switch c.rawValue {
+  case "clear", "mostlyClear", "hot": return day ? "sunny" : "clear-night"
+  case "partlyCloudy": return "partlycloudy"
+  case "mostlyCloudy", "cloudy": return "cloudy"
+  case "foggy", "haze", "smoky": return "fog"
+  case "drizzle", "rain", "sunShowers", "freezingDrizzle", "freezingRain": return "rainy"
+  case "heavyRain": return "pouring"
+  case "snow", "heavySnow", "flurries", "sunFlurries", "blowingSnow", "blizzard", "frigid": return "snowy"
+  case "sleet", "wintryMix": return "snowy-rainy"
+  case "hail": return "hail"
+  case "thunderstorms", "isolatedThunderstorms", "scatteredThunderstorms", "strongStorms", "tropicalStorm", "hurricane": return "lightning-rainy"
+  case "windy", "breezy", "blowingDust": return "windy"
+  default: return "cloudy"
   }
 }

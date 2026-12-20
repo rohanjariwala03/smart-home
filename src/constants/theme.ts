@@ -14,6 +14,7 @@ export const Colors = {
     backgroundElement: '#FFFFFF',
     backgroundSelected: '#E9E9EE',
     textSecondary: '#6C6C70',
+    tint: '#B47A0A', // Kestrel gold, darker so it reads on white
   },
   dark: {
     text: '#FFFFFF',
@@ -21,6 +22,7 @@ export const Colors = {
     backgroundElement: '#1C1C1E',
     backgroundSelected: '#2C2C2E',
     textSecondary: '#8E8E93',
+    tint: '#E8B44A', // Kestrel gold, from the app icon
   },
 } as const;
 

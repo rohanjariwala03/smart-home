@@ -9,5 +9,6 @@ Pod::Spec.new do |s|
   s.source         = { git: '' }
   s.static_framework = true
   s.dependency 'ExpoModulesCore'
+  s.frameworks = 'WeatherKit', 'CoreLocation'
   s.source_files = '**/*.swift'
 end

@@ -69,6 +69,7 @@ const SPECS: Spec[] = [
   ['scene.good_morning', '', null, { friendly_name: 'Good Morning' }],
   ['scene.bedtime', '', null, { friendly_name: 'Bedtime' }],
   // A camera from any other integration (Frigate, UniFi, Reolink…): no snapshot_of, live view through Home Assistant.
+  ['sensor.front_door_last_detection', 'Person', null, { friendly_name: 'Front Door Last detection', created_at: new Date(Date.now() - 2 * 60e3).toISOString() }],
   ['camera.backyard', 'idle', 'Backyard', { friendly_name: 'Backyard', supported_features: 2, entity_picture: still('1558036117-15d82a90b9b1') }],
 ];
 
