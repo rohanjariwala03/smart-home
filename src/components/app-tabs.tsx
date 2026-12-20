@@ -7,16 +7,17 @@ import { Colors } from '@/constants/theme';
 export default function AppTabs() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
-  const accent = ACCENTS[useAccent()] || undefined;
+  // A Pro accent colour if one is chosen, otherwise Kestrel gold.
+  const tint = ACCENTS[useAccent()] || colors.tint;
 
   return (
     <NativeTabs
-      tintColor={accent}
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}
+      tintColor={tint}
+      labelStyle={{ selected: { color: tint } }}
       // Android's default selected icon is the indicator's colour, so it vanished; iOS keeps its system tint.
-      iconColor={Platform.OS === 'android' ? { default: colors.textSecondary, selected: colors.text } : undefined}
+      iconColor={Platform.OS === 'android' ? { default: colors.textSecondary, selected: tint } : undefined}
       labelVisibilityMode="labeled"
       // UIKit can't see RN ScrollViews, so it thinks we're always at the scroll edge and drops the bar background.
       disableTransparentOnScrollEdge>

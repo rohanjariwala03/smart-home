@@ -343,10 +343,11 @@ export function ThermostatCard({ entity, width, height, onPress }: { entity: Has
   const look = climateLook(entity);
   const accent = look.working ? `rgb(${look.rgb.join()})` : '#FFFFFF';
   const off = entity.state === 'off' || unavailable(entity);
-  const points: [number, string][] =
+  // Each set point with what it means, so "21" and "24" read as "heat to 21, cool to 24".
+  const points: [number, string, string][] =
     off ? []
-    : a.temperature != null ? [[a.temperature, entity.state === 'cool' ? COOL : HEAT]]
-    : a.target_temp_low != null ? [[a.target_temp_low, HEAT], [a.target_temp_high, COOL]]
+    : a.temperature != null ? [[a.temperature, entity.state === 'cool' ? COOL : HEAT, entity.state === 'cool' ? 'Cool to' : entity.state === 'heat' ? 'Heat to' : 'Set to']]
+    : a.target_temp_low != null ? [[a.target_temp_low, HEAT, 'Heat to'], [a.target_temp_high, COOL, 'Cool to']]
     : [];
   const rooms = climateRooms(entity, entities, devices, areas).slice(1); // the thermostat's own reading is the big one
   return (
@@ -366,9 +367,12 @@ export function ThermostatCard({ entity, width, height, onPress }: { entity: Has
           <Text style={styles.cardNow} numberOfLines={1}>{degrees(look.current)}</Text>
         </View>
         <View style={styles.points}>
-          {points.map(([v, color]) => (
-            <View key={color} style={[styles.point, { backgroundColor: color }]}>
-              <Text style={styles.pointText}>{Math.round(v * 10) / 10}</Text>
+          {points.map(([v, color, label]) => (
+            <View key={color} style={styles.pointRow} accessible accessibilityLabel={`${label} ${Math.round(v * 10) / 10}`}>
+              <Text style={styles.pointLabel}>{label}</Text>
+              <View style={[styles.point, { backgroundColor: color }]}>
+                <Text style={styles.pointText}>{Math.round(v * 10) / 10}</Text>
+              </View>
             </View>
           ))}
         </View>
@@ -532,11 +536,13 @@ const styles = StyleSheet.create({
   sensors: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   sensor: { flexGrow: 1, flexBasis: 140, backgroundColor: NAVY, borderRadius: 20, borderCurve: 'continuous', padding: 16, gap: 4 },
   sensorName: { color: DIM, fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  card: { backgroundColor: NAVY, borderRadius: 28, borderCurve: 'continuous', padding: 18, gap: 12, overflow: 'hidden', justifyContent: 'space-between' },
+  card: { backgroundColor: NAVY, borderRadius: 28, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', padding: 18, gap: 12, overflow: 'hidden', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardStatus: { fontSize: 15, fontWeight: '600' },
   cardNow: { color: '#FFFFFF', fontSize: 60, lineHeight: 68, fontWeight: '200', fontVariant: ['tabular-nums'] },
   points: { gap: 8 },
+  pointRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
+  pointLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '600' },
   point: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pointText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   cardRooms: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
