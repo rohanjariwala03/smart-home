@@ -8,6 +8,7 @@ import { Chip } from '@/components/chip';
 import { active, allDevices, domainOf, GAP, ICONS, Placeholders, Tile, tileWidth } from '@/components/device-tile';
 import { DeviceSheet } from '@/components/device-sheet';
 import { roomOf, RoomSection } from '@/components/room-section';
+import { Sky } from '@/components/sky';
 import { FavouritesSheet } from '@/components/favourites-sheet';
 import { HalloweenCard, halloweenSeason } from '@/components/halloween';
 import { RightNow } from '@/components/right-now';
@@ -64,6 +65,7 @@ function HomeScreen() {
 
   return (
     <Screen
+      backdrop={<Sky />}
       title={hello}
       subtitle={loading ? undefined : on ? `${on} ${on === 1 ? 'device' : 'devices'} on` : 'Everything is off'}
       action={<Chip icon="star" label="Edit" onPress={() => setEditing(true)} />}>

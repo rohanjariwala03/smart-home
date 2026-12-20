@@ -19,12 +19,14 @@ const BANNER: Partial<Record<Status, string>> = {
 };
 
 /** `readable` keeps lists of text (Status, Settings) to a comfortable width on an iPad, centred. */
-export function Screen({ title, subtitle, action, readable, scrollRef, children }: {
+export function Screen({ title, subtitle, action, readable, scrollRef, backdrop, children }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
   readable?: boolean;
   scrollRef?: Ref<ScrollView>;
+  /** Drawn behind the top of the screen (Home's sky). */
+  backdrop?: ReactNode;
   children: ReactNode;
 }) {
   const { status, error } = useHA();
@@ -33,6 +35,7 @@ export function Screen({ title, subtitle, action, readable, scrollRef, children 
 
   return (
     <ThemedView style={styles.flex}>
+      {backdrop}
       <SafeAreaView style={styles.flex} edges={['top']}>
         <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, readable && styles.readable, Platform.OS === 'web' && styles.belowTabs]}>
           <View style={styles.header}>
@@ -40,7 +43,12 @@ export function Screen({ title, subtitle, action, readable, scrollRef, children 
               <ThemedText style={styles.title} maxFontSizeMultiplier={1.3}>
                 {title}
               </ThemedText>
-              {subtitle && <ThemedText type="small" themeColor="textSecondary">{subtitle}</ThemedText>}
+              {subtitle && (
+                // Over the sky the grey is too faint: the main text colour, softened.
+                <ThemedText type="small" themeColor={backdrop ? 'text' : 'textSecondary'} style={backdrop ? styles.onSky : undefined}>
+                  {subtitle}
+                </ThemedText>
+              )}
             </View>
             {action}
           </View>
@@ -157,6 +165,7 @@ export function Disclosure({ title, summary, initiallyOpen, children }: {
 }
 
 const styles = StyleSheet.create({
+  onSky: { opacity: 0.8 },
   flex: { flex: 1 },
   title: { fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.4 },
   disclosure: { paddingVertical: Spacing.one },

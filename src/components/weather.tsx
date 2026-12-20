@@ -1,6 +1,6 @@
-import type { Connection, HassEntity } from 'home-assistant-js-websocket';
+import { getConfig, type Connection, type HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { Modal } from '@/components/modal';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
@@ -11,8 +11,10 @@ import { demoForecast } from '@/demo';
 import { byDomain, useHA } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
 import { isPad } from '@/orientation';
+import { appleWeather, type AppleWeather } from '../../modules/ha-discovery';
 
-// Today's weather from Home Assistant's weather entity (Met.no by default), inspired by Apple's Weather app.
+// Today's weather from Home Assistant's weather entity (Met.no by default), or Apple Weather (WeatherKit) for the
+// home's location when Home Assistant has none. Inspired by Apple's Weather app.
 
 export const SKY: Record<string, [string, SFSymbol]> = {
   sunny: ['Sunny', 'sun.max.fill'],
@@ -59,17 +61,56 @@ export function useForecast(conn: Connection | null, entityId: string | undefine
   return conn ? forecast : (demoForecast(entityId, kind) as Forecast[]);
 }
 
-export const useWeatherEntity = () => byDomain(useHA().entities, 'weather')[0] as HassEntity | undefined;
+// One Apple Weather reading shared by every screen, refreshed every 30 minutes while one is showing.
+let cached: { at: number; data: AppleWeather } | undefined;
+const FRESH = 30 * 60e3;
+function useAppleWeather(enabled: boolean) {
+  const { conn } = useHA();
+  const [data, setData] = useState(cached?.data);
+  useEffect(() => {
+    if (!enabled || !conn) return;
+    let live = true;
+    const load = () => {
+      if (cached && Date.now() - cached.at < FRESH) return live && setData(cached.data);
+      getConfig(conn)
+        .then((c) => appleWeather(c.latitude, c.longitude, c.unit_system.temperature === '°F'))
+        .then((d) => {
+          if (!d) return;
+          cached = { at: Date.now(), data: d };
+          if (live) setData(d);
+        })
+        .catch(() => undefined); // no WeatherKit (simulator, no network): the card stays hidden, as before
+    };
+    const t = setTimeout(load, 0);
+    const every = setInterval(load, FRESH);
+    return () => {
+      live = false;
+      clearTimeout(t);
+      clearInterval(every);
+    };
+  }, [enabled, conn]);
+  return enabled ? data : undefined;
+}
+
+/** The weather to show: Home Assistant's weather entity and forecasts, or Apple Weather's (with `apple` for its credit). */
+export function useWeather() {
+  const { conn, entities } = useHA();
+  const ha = byDomain(entities, 'weather')[0] as HassEntity | undefined;
+  const hourly = useForecast(conn, ha?.entity_id, 'hourly');
+  const daily = useForecast(conn, ha?.entity_id, 'daily');
+  const apple = useAppleWeather(!ha);
+  if (ha || !apple) return { weather: ha, hourly, daily };
+  const weather = { entity_id: 'weather.apple', state: apple.state, attributes: apple.attributes } as unknown as HassEntity;
+  return { weather, hourly: apple.hourly as Forecast[], daily: apple.daily as Forecast[], apple };
+}
 
 const round = (n?: number) => (n == null ? '–' : `${Math.round(n)}`);
 const hour = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric' });
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
-/** Small card for the phone's Home: now, high and low. Tap for the full view. */
+/** One slim row on the phone's Home: now, high and low. Tap for the full view. */
 export function WeatherCard() {
-  const { conn } = useHA();
-  const weather = useWeatherEntity();
-  const daily = useForecast(conn, weather?.entity_id, 'daily');
+  const { weather, daily } = useWeather();
   const [open, setOpen] = useState(false);
   const theme = useTheme();
   if (!weather) return null;
@@ -83,11 +124,9 @@ export function WeatherCard() {
         accessibilityHint="Shows today's weather"
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.card, { backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
-        <SkyIcon name={icon} size={34} />
-        <View style={styles.flex}>
-          <ThemedText style={styles.cardTemp}>{round(weather.attributes.temperature)}°</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">{label}</ThemedText>
-        </View>
+        <SkyIcon name={icon} size={22} />
+        <ThemedText style={styles.cardTemp}>{round(weather.attributes.temperature)}°</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.flex}>{label}</ThemedText>
         {today && (
           <ThemedText type="small" themeColor="textSecondary">
             H: {round(today.temperature)}°  L: {round(today.templow)}°
@@ -102,11 +141,10 @@ export function WeatherCard() {
 
 /** Today in detail, as a sheet like the app's others: now, the rest of today hour by hour, and the details. */
 export function WeatherSheet({ onClose }: { onClose: () => void }) {
-  const { conn, entities } = useHA();
-  const weather = useWeatherEntity();
-  const hourly = useForecast(conn, weather?.entity_id, 'hourly');
-  const daily = useForecast(conn, weather?.entity_id, 'daily');
+  const { entities } = useHA();
+  const { weather, hourly, daily, apple } = useWeather();
   const theme = useTheme();
+  const dark = useColorScheme() !== 'light';
   const [w, setW] = useState(0);
   if (!weather) return null;
 
@@ -205,6 +243,13 @@ export function WeatherSheet({ onClose }: { onClose: () => void }) {
             </View>
           )}
           {a.attribution && <ThemedText type="small" themeColor="textSecondary" style={styles.attribution}>{a.attribution}</ThemedText>}
+          {apple && (
+            // Apple requires its Weather mark and a link to the data sources wherever WeatherKit data is shown.
+            <Pressable accessibilityRole="link" accessibilityLabel="Apple Weather. Other data sources" onPress={() => Linking.openURL(apple.legal)} style={styles.apple}>
+              <Image source={{ uri: dark ? apple.markDark : apple.markLight }} style={styles.mark} resizeMode="contain" />
+              <ThemedText type="small" themeColor="textSecondary" style={styles.legal}>Other data sources</ThemedText>
+            </Pressable>
+          )}
         </ScrollView>
       </ThemedView>
     </Modal>
@@ -254,9 +299,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16 },
   section: { padding: Spacing.three, borderRadius: 20, gap: Spacing.two },
-  cardTemp: { fontSize: 28, fontWeight: '300', lineHeight: 34 },
+  cardTemp: { fontSize: 20, fontWeight: '500', lineHeight: 24, fontVariant: ['tabular-nums'] },
   header: { flexDirection: 'row', alignItems: 'flex-start', padding: Spacing.three },
   full: { paddingTop: Spacing.five, paddingHorizontal: Spacing.four },
   body: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three },
@@ -275,4 +320,7 @@ const styles = StyleSheet.create({
   tile: { borderRadius: 18, padding: 14, gap: 4, minHeight: 96 },
   value: { fontSize: 26, fontWeight: '500', fontVariant: ['tabular-nums'], lineHeight: 32 },
   attribution: { textAlign: 'center' },
+  apple: { alignItems: 'center', gap: 4 },
+  mark: { width: 90, height: 16 },
+  legal: { textDecorationLine: 'underline' },
 });

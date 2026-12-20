@@ -70,6 +70,16 @@ smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,
 
 ## What's New
 
+1.0.4:
+
+- Home's sky follows the sun: dawn, day, sunset and night behind your greeting, with rain or snow when it's falling.
+- Press and hold a light, blind or fan for a big slider: drag to set brightness, position or speed.
+- Devices that are on now glow in their own colour, so you can see what's on at a glance.
+- Rooms are cards: see how many devices are on and the temperature, and tap to fold a room away.
+- Camera pictures on Home refresh by themselves and show what was last seen, like "Person · 2 min ago". Choose how often in Settings.
+- The thermostat card says what its numbers mean: "Heat to" and "Cool to".
+- A slimmer weather row, and Apple Weather when Home Assistant has no weather set up.
+
 1.0.3:
 
 - Hub offline? Kestrel now tells you when iOS is blocking it from your home network, with a button to turn it on in Settings.

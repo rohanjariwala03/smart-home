@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kestrel",
     "slug": "smart-home",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "smarthome",
@@ -21,6 +21,9 @@
         ],
         "NSSupportsLiveActivities": true,
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.developer.weatherkit": true
       }
     },
     "android": {
