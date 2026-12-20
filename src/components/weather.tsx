@@ -100,7 +100,7 @@ export function useWeather() {
   const daily = useForecast(conn, ha?.entity_id, 'daily');
   const apple = useAppleWeather(!ha);
   if (ha || !apple) return { weather: ha, hourly, daily };
-  const weather = { entity_id: 'weather.apple', state: apple.state, attributes: apple.attributes } as unknown as HassEntity;
+  const weather = { entity_id: 'weather.apple', state: apple.state, attributes: apple.attributes, last_updated: apple.updated, last_changed: apple.updated } as unknown as HassEntity;
   return { weather, hourly: apple.hourly as Forecast[], daily: apple.daily as Forecast[], apple };
 }
 

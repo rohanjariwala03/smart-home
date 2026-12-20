@@ -33,10 +33,11 @@ public class HaDiscoveryModule: Module {
       let daily = w.dailyForecast.forecast.prefix(10).map { d -> [String: Any] in
         ["datetime": iso.string(from: d.date), "condition": condition(d.condition, day: true), "temperature": temp(d.highTemperature),
          "templow": temp(d.lowTemperature), "precipitation_probability": (d.precipitationChance * 100).rounded(),
-         "precipitation": d.precipitationAmount.converted(to: imperial ? .inches : .millimeters).value]
+         "precipitation": (d.precipitationAmount.converted(to: imperial ? .inches : .millimeters).value * 10).rounded() / 10]
       }
       return [
         "state": condition(now.condition, day: now.isDaylight),
+        "updated": iso.string(from: now.date),
         "attributes": [
           "temperature": temp(now.temperature), "apparent_temperature": temp(now.apparentTemperature),
           "dew_point": temp(now.dewPoint), "humidity": (now.humidity * 100).rounded(), "uv_index": now.uvIndex.value,
