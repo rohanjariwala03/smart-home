@@ -373,6 +373,8 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
     backgroundColor: interpolateColor(progress.value, [0, 1], [theme.backgroundSelected, onBg]),
     transform: [{ scale: pop.value }],
   }));
+  // The whole tile warms up in the device's colour while it's on, so what's on reads at a glance.
+  const fillStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   const toggle = () => {
     tapped.current = true;
@@ -392,6 +394,7 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
       accessibilityActions={[{ name: 'longpress', label: 'More options' }]}
       onAccessibilityAction={menu}
       style={({ pressed }) => [styles.tile, { width, backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
+      <Animated.View pointerEvents="none" style={[styles.fill, { backgroundColor: `rgba(${r},${g},${b},0.16)` }, fillStyle]} />
       <Pressable
         disabled={off}
         accessibilityRole={flip ? 'switch' : 'button'}
@@ -472,6 +475,7 @@ export function Placeholders({ count, width }: { count: number; width: number })
 
 const styles = StyleSheet.create({
   tile: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingHorizontal: 12, minHeight: 64 },
+  fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 14 },
   reading: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   icon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
