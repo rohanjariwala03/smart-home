@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef, type ElementRef } from 'react';
+import { useEffect, useRef, useState, type ElementRef } from 'react';
 import { Alert, findNodeHandle, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolateColor,
@@ -18,6 +18,7 @@ import { removeAutomation, setTimer, timerId } from '@/automations';
 import { climateLook } from '@/climate';
 import { showActionSheet } from '@/components/action-sheet';
 import { tintOf, useIconMotion } from '@/components/icon-motion';
+import { QuickControl, slideOf } from '@/components/quick-control';
 import { until, useTimer } from '@/components/device-extras';
 import { VACUUM_STATE } from '@/components/device-sheet';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
@@ -382,6 +383,13 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
   };
   const tile = useRef<ElementRef<typeof Pressable>>(null);
   const menu = useTileMenu(entity, isOn, flip && toggle, onSettings, tile);
+  // Press and hold: a big slider for what can be dimmed, opened or sped up (Apple Home style); the menu otherwise.
+  const [sliding, setSliding] = useState(false);
+  const hold = () => {
+    if (off || !slideOf(entity)) return menu();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSliding(true);
+  };
 
   return (
     <Pressable
@@ -390,7 +398,7 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
       accessibilityLabel={`${name(entity)}, ${state}`}
       accessibilityHint="Opens timers, schedules and settings"
       onPress={onSettings}
-      onLongPress={menu}
+      onLongPress={hold}
       accessibilityActions={[{ name: 'longpress', label: 'More options' }]}
       onAccessibilityAction={menu}
       style={({ pressed }) => [styles.tile, { width, backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
@@ -401,7 +409,7 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
         accessibilityLabel={name(entity)}
         accessibilityState={flip ? { checked: isOn, disabled: off } : { disabled: off }}
         hitSlop={8}
-        onLongPress={menu}
+        onLongPress={hold}
         onPress={flip ? toggle : onSettings}>
         <Animated.View style={[styles.icon, iconStyle, off && styles.dim]}>
           {reading != null ? (
@@ -423,6 +431,17 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
           {timer}
         </ThemedText>
       </View>
+      {sliding && (
+        <QuickControl
+          entity={entity}
+          color={`rgb(${r},${g},${b})`}
+          onClose={() => setSliding(false)}
+          onMore={() => {
+            setSliding(false);
+            setTimeout(menu, 350); // after the slider has faded out
+          }}
+        />
+      )}
     </Pressable>
   );
 }

@@ -19,12 +19,14 @@ const BANNER: Partial<Record<Status, string>> = {
 };
 
 /** `readable` keeps lists of text (Status, Settings) to a comfortable width on an iPad, centred. */
-export function Screen({ title, subtitle, action, readable, scrollRef, children }: {
+export function Screen({ title, subtitle, action, readable, scrollRef, backdrop, children }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
   readable?: boolean;
   scrollRef?: Ref<ScrollView>;
+  /** Drawn behind the top of the screen (Home's sky). */
+  backdrop?: ReactNode;
   children: ReactNode;
 }) {
   const { status, error } = useHA();
@@ -33,6 +35,7 @@ export function Screen({ title, subtitle, action, readable, scrollRef, children 
 
   return (
     <ThemedView style={styles.flex}>
+      {backdrop}
       <SafeAreaView style={styles.flex} edges={['top']}>
         <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, readable && styles.readable, Platform.OS === 'web' && styles.belowTabs]}>
           <View style={styles.header}>
