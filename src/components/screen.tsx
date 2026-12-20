@@ -43,7 +43,12 @@ export function Screen({ title, subtitle, action, readable, scrollRef, backdrop,
               <ThemedText style={styles.title} maxFontSizeMultiplier={1.3}>
                 {title}
               </ThemedText>
-              {subtitle && <ThemedText type="small" themeColor="textSecondary">{subtitle}</ThemedText>}
+              {subtitle && (
+                // Over the sky the grey is too faint: the main text colour, softened.
+                <ThemedText type="small" themeColor={backdrop ? 'text' : 'textSecondary'} style={backdrop ? styles.onSky : undefined}>
+                  {subtitle}
+                </ThemedText>
+              )}
             </View>
             {action}
           </View>
@@ -160,6 +165,7 @@ export function Disclosure({ title, summary, initiallyOpen, children }: {
 }
 
 const styles = StyleSheet.create({
+  onSky: { opacity: 0.8 },
   flex: { flex: 1 },
   title: { fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.4 },
   disclosure: { paddingVertical: Spacing.one },

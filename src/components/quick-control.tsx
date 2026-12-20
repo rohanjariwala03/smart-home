@@ -65,7 +65,7 @@ export function QuickControl({ entity, color, onClose, onMore }: { entity: HassE
         <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <Text style={styles.name} numberOfLines={1}>{name(entity)}</Text>
         <Text style={styles.value} accessibilityLiveRegion="polite">{value ? `${value}%` : 'Off'}</Text>
-        <GestureHandlerRootView>
+        <GestureHandlerRootView style={styles.root}>
           <GestureDetector gesture={pan}>
             <View
               style={styles.pill}
@@ -95,6 +95,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32 },
   name: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
   value: { color: 'rgba(255,255,255,0.75)', fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  root: { flexGrow: 0 }, // its default flex: 1 would stretch over the screen and push the rest to the edges
   pill: { width: 120, height: HEIGHT, borderRadius: 36, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.16)', justifyContent: 'flex-end' },
   fill: { width: '100%' },
   word: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '600' },

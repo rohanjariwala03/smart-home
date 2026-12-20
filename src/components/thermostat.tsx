@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
   sensors: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   sensor: { flexGrow: 1, flexBasis: 140, backgroundColor: NAVY, borderRadius: 20, borderCurve: 'continuous', padding: 16, gap: 4 },
   sensorName: { color: DIM, fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  card: { backgroundColor: NAVY, borderRadius: 28, borderCurve: 'continuous', padding: 18, gap: 12, overflow: 'hidden', justifyContent: 'space-between' },
+  card: { backgroundColor: NAVY, borderRadius: 28, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', padding: 18, gap: 12, overflow: 'hidden', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardStatus: { fontSize: 15, fontWeight: '600' },
   cardNow: { color: '#FFFFFF', fontSize: 60, lineHeight: 68, fontWeight: '200', fontVariant: ['tabular-nums'] },
