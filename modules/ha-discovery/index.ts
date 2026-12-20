@@ -4,6 +4,7 @@ export type FoundHA = { name: string; url: string; version: string };
 /** Apple Weather, shaped like Home Assistant's weather entity (state, attributes) and its forecasts. */
 export type AppleWeather = {
   state: string;
+  updated: string;
   attributes: Record<string, number | string>;
   hourly: Record<string, number | string>[];
   daily: Record<string, number | string>[];
