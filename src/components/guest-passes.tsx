@@ -11,10 +11,11 @@ import { Spacing } from '@/constants/theme';
 import { isDemo } from '@/demo';
 import { name as nameOf, useHA, type Creds } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
-import { showPro, usePro } from '@/pro';
+import { KEYED } from '@/pro';
 import { auth } from '@/vision';
 
-// Pro: guest passes, kept by the Kestrel push integration in Home Assistant (guests.py in ha-kestrel-push).
+// Guest passes, kept by the Kestrel push integration in Home Assistant (guests.py in ha-kestrel-push). Making them is
+// Kestrel Pro, and it's the integration that knows (a license key in its Configure), so the apps sell nothing.
 const PASSES = '/api/smarthome_push/guests';
 const DOMAINS = ['lock', 'cover', 'light', 'switch', 'fan', 'input_boolean', 'scene', 'script']; // what a guest may use
 const LENGTHS: [number, string][] = [
@@ -43,19 +44,19 @@ async function api<T>(creds: Creds, path: string, init?: { method: string; body?
 /** Settings card: the live passes, revoking them, and making one. */
 export function GuestPasses() {
   const { creds } = useHA();
-  const { pro } = usePro();
   const [fetched, setPasses] = useState<Pass[] | null>(); // null: the integration (or its guest passes) isn't there
+  const [canCreate, setCanCreate] = useState(true); // integrations before 1.3 don't say: they allow it
   const passes = isDemo(creds) ? [] : fetched;
   const [making, setMaking] = useState(false);
 
   const refresh = useCallback(() => {
-    if (!creds || !pro) return;
+    if (!creds) return;
     if (isDemo(creds)) return; // nothing to ask: the sheet still shows how it works
-    api<{ passes: Pass[] }>(creds, PASSES).then(
-      (r) => setPasses(r.passes),
+    api<{ passes: Pass[]; can_create?: boolean }>(creds, PASSES).then(
+      (r) => (setPasses(r.passes), setCanCreate(r.can_create !== false)),
       (e: Error) => (e.message === 'missing' ? setPasses(null) : setPasses([])),
     );
-  }, [creds, pro]);
+  }, [creds]);
   useEffect(refresh, [refresh]);
 
   const revoke = (p: Pass) =>
@@ -76,6 +77,13 @@ export function GuestPasses() {
           ? 'Guest passes need Kestrel push 1.1 or newer in Home Assistant: open HACS, find Kestrel push and update it.'
           : 'Send a cleaner, dog walker or guest a link that works only the devices you pick, until it ends. They don’t need the app or a login.'}
       </ThemedText>
+      {passes && !canCreate && (
+        <ThemedText type="small" themeColor="textSecondary">
+          {KEYED
+            ? 'Making new passes needs Kestrel Pro in Home Assistant: paste your license key in Settings › Devices & services › Kestrel push › Configure.'
+            : 'Making new passes is turned off in Kestrel push.'}
+        </ThemedText>
+      )}
       {passes?.map((p) => (
         <View key={p.id} style={styles.row}>
           <View style={styles.flex}>
@@ -87,13 +95,13 @@ export function GuestPasses() {
           <Chip icon="xmark.circle" label="End" onPress={() => revoke(p)} />
         </View>
       ))}
-      {passes !== null && (
+      {passes !== null && canCreate && (
         <View style={styles.chips}>
           <Chip
             icon="plus"
             label="New guest pass"
             disabled={!creds}
-            onPress={() => (pro ? setMaking(true) : showPro('Give guests a link to just the devices they need'))}
+            onPress={() => setMaking(true)}
           />
         </View>
       )}

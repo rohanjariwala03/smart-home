@@ -57,7 +57,9 @@ export async function addPhotos(creds: Creds, name: string, uris: string[]) {
       body: web ?? new File(uri),
     });
     if (!r.ok) {
-      const why = await r.json().then((b: { error?: string }) => b.error, () => undefined);
+      const why = await r.json().then((b: { error?: string; message?: string }) => b.error ?? b.message, () => undefined);
+      // 402: past Local Camera Vision's free people (its Pro decides, not the app's). The rest would say the same.
+      if (r.status === 402) return [why ?? 'Local Camera Vision can’t learn more people.'];
       errors.push(`Photo ${i + 1}: ${why ?? (r.status === 403 ? 'only an admin can teach faces' : `error ${r.status}`)}`);
     }
   }

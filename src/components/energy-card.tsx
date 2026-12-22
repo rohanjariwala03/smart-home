@@ -9,7 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { name, unavailable, useHA } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
-import { showPro, usePro } from '@/pro';
+import { showPro, SOLD_HERE, usePro } from '@/pro';
 
 type Stat = { start: number; change?: number };
 
@@ -150,6 +150,7 @@ function EnergyBill({ ids }: { ids: string[] }) {
       .then(setMonth, () => {});
   }, [conn, pro, prefs, all]);
 
+  if (!pro && !SOLD_HERE) return null;
   if (!pro)
     return (
       <View style={styles.chips}>
