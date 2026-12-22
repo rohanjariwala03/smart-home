@@ -450,10 +450,10 @@ function ProSetting() {
       <ThemedText type="smallBold">Kestrel Pro</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {pro
-          ? 'Thanks for supporting Kestrel. Guest passes, more homes, more faces, the energy bill, themes and icons are on.'
+          ? 'Thanks for supporting Kestrel. Guest passes, more homes, the energy bill, themes and icons are on.'
           : KEYED
-            ? 'Guest passes, more than one home, more faces, the energy bill and themes. $9.99 once.'
-            : 'Guest passes, more than one home, more faces, the energy bill, themes and app icons. Try it free for 7 days.'}
+            ? 'Guest passes, more than one home, the energy bill and themes. $9.99 once.'
+            : 'Guest passes, more than one home, the energy bill, themes and app icons. Try it free for 7 days.'}
       </ThemedText>
       <View style={styles.chips}>
         {pro && KEYED ? (

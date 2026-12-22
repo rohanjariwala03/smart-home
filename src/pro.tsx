@@ -7,9 +7,6 @@ import { store, type Plan } from '../modules/store';
 // Kestrel Pro: one auto-renewing subscription (monthly or yearly, same group, 7-day free trial).
 export const PLANS = ['com.rohanjariwala.kestrel.pro.yearly', 'com.rohanjariwala.kestrel.pro.monthly'];
 
-/** What's free before Pro: people the cameras recognize. */
-export const FREE_FACES = 3;
-
 // Pro isn't on sale yet (no Paid Apps Agreement), so everyone gets it. Set true to sell it again.
 export const SELLING = false;
 

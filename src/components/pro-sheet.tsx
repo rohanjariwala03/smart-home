@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { activate, buy, forgetKey, FREE_FACES, GUMROAD, hidePro, KEYED, restore, usePro } from '@/pro';
+import { activate, buy, forgetKey, GUMROAD, hidePro, KEYED, restore, usePro } from '@/pro';
 
 const GOLD = '#E8B44A'; // the app icon's house
 
@@ -15,7 +15,6 @@ const GOLD = '#E8B44A'; // the app icon's house
 const FEATURES: [SFSymbol, string, string][] = [
   ['person.badge.key', 'Guest passes', 'Send a cleaner, dog walker or guest a link that opens only the devices you pick, until it expires.'],
   ['house.and.flag', 'More than one home', 'The cottage, your parents’ place: switch homes in one tap.'],
-  ['person.crop.square.badge.camera', 'More faces', `Teach the cameras more than ${FREE_FACES} people.`],
   ['dollarsign.circle', 'Energy bill', 'What this month costs so far, and which devices use the most.'],
   ['paintpalette', 'Themes and icons', 'Accent colours, and app icons on iPhone, to match your home.'],
 ];
