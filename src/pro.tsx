@@ -14,8 +14,8 @@ export const SELLING = false;
 
 type State = { pro: boolean; plans: Plan[]; why?: string };
 
-// ponytail: Pro is iOS-only. Android is a sideloaded APK with no store to bill through, and the Mac app is paid
-// up front, so both get everything. Add Google Play Billing if Kestrel ever ships on the Play Store.
+// ponytail: Pro is iOS-only. Android is a sideloaded APK with no store to bill through, and the Mac app is free for
+// now, so both get everything. Add Google Play Billing if Kestrel ever ships on the Play Store.
 let state: State = { pro: !SELLING || Platform.OS !== 'ios' || !store, plans: [] };
 const listeners = new Set<() => void>();
 const set = (next: Partial<State>) => {
