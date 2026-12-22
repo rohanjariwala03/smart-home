@@ -2,10 +2,12 @@ import type { HassEntities } from 'home-assistant-js-websocket';
 
 import { allDevices, domainOf } from '@/components/device-tile';
 import { camerasOf, isEcho, scenesOf, unavailable, type Device } from '@/ha';
+import { listsOf } from '@/todo';
 
 /**
  * What Home starts with the first time it connects to someone's Home Assistant, so nobody has to build a dashboard
- * first: up to 4 cameras, 4 scenes, the locks and garage doors, then lights and TVs (lights in a room first).
+ * first: up to 4 cameras, 4 scenes, the first to-do list, the locks and garage doors, then lights and TVs (lights in a
+ * room first).
  * The thermostat and weather are always on Home anyway.
  */
 export function starterFavourites(entities: HassEntities, registry: Record<string, Device>, areas: Record<string, string>) {
@@ -21,5 +23,6 @@ export function starterFavourites(entities: HassEntities, registry: Record<strin
     .sort((a, b) => Number(!areas[a.entity_id]) - Number(!areas[b.entity_id]))
     .slice(0, 6);
   const tvs = devices.filter((e) => domainOf(e) === 'media_player' && !isEcho(e)).slice(0, 2);
-  return [...cameras, ...scenes.slice(0, 4), ...doors, ...lights, ...tvs].map((e) => e.entity_id);
+  const lists = ok(listsOf(entities)).slice(0, 1);
+  return [...cameras, ...scenes.slice(0, 4), ...lists, ...doors, ...lights, ...tvs].map((e) => e.entity_id);
 }

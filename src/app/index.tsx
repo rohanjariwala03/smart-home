@@ -11,6 +11,7 @@ import { roomOf, RoomSection } from '@/components/room-section';
 import { Sky } from '@/components/sky';
 import { FavouritesSheet } from '@/components/favourites-sheet';
 import { HalloweenCard, halloweenSeason } from '@/components/halloween';
+import { ListCard } from '@/components/lists';
 import { RightNow } from '@/components/right-now';
 import { Card, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -54,8 +55,9 @@ function HomeScreen() {
   const shown = camerasOf(entities, registry);
   const cameras = pinned.filter((e) => shown.includes(e)).map((e) => e.entity_id);
   const scenes = pinned.filter((e) => ['scene', 'script'].includes(domainOf(e)));
+  const lists = pinned.filter((e) => domainOf(e) === 'todo');
   const thermostat = byDomain(entities, 'climate')[0];
-  const devices = pinned.filter((e) => !isCamera(e) && !scenes.includes(e) && e !== thermostat);
+  const devices = pinned.filter((e) => !isCamera(e) && !scenes.includes(e) && !lists.includes(e) && e !== thermostat);
   // Whole rooms pinned from Devices (☆ by a room's name) or the favourites editor: always every device in them.
   const rooms = (favourites ?? []).flatMap((id) => roomOf(id) ?? []);
   const everything = allDevices(entities, registry);
@@ -78,8 +80,8 @@ function HomeScreen() {
         <Card>
           <ThemedText type="smallBold">Pin what you use most</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Star cameras, devices, scenes and whole rooms to see them here. Everything else stays on the Devices and
-            Cameras tabs.
+            Star cameras, devices, scenes, lists and whole rooms to see them here. Everything else stays on the Devices
+            and Cameras tabs.
           </ThemedText>
           <View style={styles.row}>
             <Chip icon="star.fill" label="Choose favourites" onPress={() => setEditing(true)} />
@@ -102,6 +104,10 @@ function HomeScreen() {
           ))}
         </ScrollView>
       )}
+
+      {lists.map((l) => (
+        <ListCard key={l.entity_id} entity={l} />
+      ))}
 
       {loading && !!favourites?.length && (
         <View style={styles.grid}>

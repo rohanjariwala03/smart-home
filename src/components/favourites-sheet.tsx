@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useFavourites } from '@/favourites';
+import { listsOf } from '@/todo';
 import { camerasOf, name, scenesOf, useHA } from '@/ha';
 
 const icon = (e: HassEntity) => (domainOf(e) === 'camera' ? 'video.fill' : (ICONS[domainOf(e)] ?? 'power'));
@@ -25,6 +26,7 @@ export function FavouritesSheet({ onClose }: { onClose: () => void }) {
     ['Cameras', camerasOf(entities)],
     ['Devices', allDevices(entities, devices)],
     ['Scenes', scenesOf(entities)],
+    ['Lists', listsOf(entities)],
   ];
 
   // SwiftUI's onMove: `destination` is an index into the list before the move.

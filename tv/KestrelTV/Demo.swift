@@ -2,8 +2,10 @@ import Foundation
 
 /// A made-up home for App Review and for trying Kestrel without Home Assistant. Taps change it on this TV only.
 enum Demo {
-  // ponytail: camera stills are hotlinked from Unsplash (free licence), as in the phone app's demo house.
-  private static func still(_ id: String) -> JSON { .string("https://images.unsplash.com/photo-\(id)?w=1200&q=70&auto=format&fit=crop") }
+  // Camera stills (Unsplash, free licence) ship with the app, so the demo works offline and for App Review.
+  private static func still(_ name: String) -> JSON {
+    .string(Bundle.main.url(forResource: "demo-\(name)", withExtension: "jpg")?.absoluteString ?? "")
+  }
 
   private static func e(_ id: String, _ state: String, _ name: String, _ more: [String: JSON] = [:]) -> Entity {
     Entity(entity_id: id, state: state, attributes: more.merging(["friendly_name": .string(name)]) { a, _ in a })
@@ -12,8 +14,8 @@ enum Demo {
   static let entities: [String: Entity] = Dictionary(uniqueKeysWithValues: [
     e("weather.home", "partlycloudy", "Home", ["temperature": .number(4)]),
     e("climate.thermostat", "heat_cool", "Thermostat", ["current_temperature": .number(22)]),
-    e("camera.front_door", "idle", "Front Door", ["entity_picture": still("1790465221331-c1fa6f9c64fb")]),
-    e("camera.living_room", "idle", "Living Room", ["entity_picture": still("1671966550483-bed07f4c93b4")]),
+    e("camera.front_door", "idle", "Front Door", ["entity_picture": still("front-door")]),
+    e("camera.living_room", "idle", "Living Room", ["entity_picture": still("living-room")]),
     e("scene.movie_night", "", "Movie Night"),
     e("scene.good_morning", "", "Good Morning"),
     e("scene.bedtime", "", "Bedtime"),

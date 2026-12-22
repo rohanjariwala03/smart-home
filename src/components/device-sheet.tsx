@@ -10,6 +10,7 @@ import { useRemoveDevice } from '@/components/remove-devices';
 import { Chip } from '@/components/chip';
 import { ALARM_STATE, armModes, armOrDisarm, barrierState, codeKeyboard, guarded, openOrShut } from '@/components/device-tile';
 import { ActivityCard, AwayCard, FollowCard, IconCard, NameRoomCard, RenameButton, TimerCard } from '@/components/device-extras';
+import { MowerControls, VacuumControls } from '@/components/robot';
 import { ScheduleCard } from '@/components/schedule-card';
 import { Thermostat } from '@/components/thermostat';
 import { Card } from '@/components/screen';
@@ -35,21 +36,8 @@ export const SWATCHES: [number, number, number][] = [
   [0, 200, 80],
 ];
 
-export const VACUUM_STATE: Record<string, string> = {
-  cleaning: 'Cleaning',
-  docked: 'Docked',
-  idle: 'Idle',
-  paused: 'Paused',
-  returning: 'Returning to dock',
-  error: 'Needs attention',
-};
-
 const SWITCHABLE = ['light', 'switch', 'fan', 'input_boolean'];
 
-// HA's VacuumEntityFeature bits.
-const PAUSE = 4;
-const RETURN_HOME = 16;
-const LOCATE = 512;
 // media_player features
 const PLAY_PAUSE = 1;
 const VOLUME_SET = 4;
@@ -99,6 +87,8 @@ export function DeviceSheet({ entity, onClose }: { entity: HassEntity; onClose: 
             <LightControls entity={entity} />
           ) : domain === 'vacuum' ? (
             <VacuumControls entity={entity} />
+          ) : domain === 'lawn_mower' ? (
+            <MowerControls entity={entity} />
           ) : domain === 'media_player' ? (
             <MediaControls entity={entity} />
           ) : domain === 'cover' || domain === 'valve' ? (
@@ -327,48 +317,6 @@ function LockControls({ entity }: { entity: HassEntity }) {
         {f & LOCK_OPEN ? <Chip icon="door.left.hand.open" label="Open" onPress={openLatch} /> : null}
       </View>
     </Card>
-  );
-}
-
-function VacuumControls({ entity }: { entity: HassEntity }) {
-  const { call } = useHA();
-  const a = entity.attributes;
-  const features: number = a.supported_features ?? 0;
-  const cleaning = entity.state === 'cleaning';
-  const vac = (service: string, data?: object) => call('vacuum', service, { entity_id: entity.entity_id, ...data });
-  const speeds: string[] = a.fan_speed_list ?? [];
-
-  return (
-    <>
-      <Card dim={unavailable(entity)}>
-        <ThemedText>{VACUUM_STATE[entity.state] ?? entity.state}</ThemedText>
-        {entity.state === 'error' && a.last_error_message && (
-          <ThemedText type="small" themeColor="textSecondary">
-            {a.last_error_message}
-          </ThemedText>
-        )}
-        <View style={styles.wrap}>
-          {cleaning && features & PAUSE ? (
-            <Chip icon="pause.fill" label="Pause" onPress={() => vac('pause')} />
-          ) : (
-            <Chip icon="play.fill" label={entity.state === 'paused' ? 'Resume' : 'Start'} onPress={() => vac('start')} />
-          )}
-          {features & RETURN_HOME ? <Chip icon="house.fill" label="Dock" onPress={() => vac('return_to_base')} /> : null}
-          {features & LOCATE ? <Chip icon="speaker.wave.2.fill" label="Find" onPress={() => vac('locate')} /> : null}
-        </View>
-      </Card>
-
-      {speeds.length > 0 && (
-        <Card>
-          <ThemedText>Suction</ThemedText>
-          <View style={styles.wrap}>
-            {speeds.map((s) => (
-              <Chip key={s} label={s} selected={a.fan_speed === s} onPress={() => vac('set_fan_speed', { fan_speed: s })} />
-            ))}
-          </View>
-        </Card>
-      )}
-    </>
   );
 }
 

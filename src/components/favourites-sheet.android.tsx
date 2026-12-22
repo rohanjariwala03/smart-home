@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useFavourites } from '@/favourites';
+import { listsOf } from '@/todo';
 import { camerasOf, name, scenesOf, useHA } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -26,6 +27,7 @@ export function FavouritesSheet({ onClose }: { onClose: () => void }) {
     ['Cameras', camerasOf(entities)],
     ['Devices', allDevices(entities, devices)],
     ['Scenes', scenesOf(entities)],
+    ['Lists', listsOf(entities)],
   ];
 
   const move = (i: number, by: number) => {

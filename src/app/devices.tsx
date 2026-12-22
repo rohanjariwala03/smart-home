@@ -8,6 +8,7 @@ import { AddDeviceSheet } from '@/components/add-device';
 import { Chip } from '@/components/chip';
 import { active, allDevices, allOff, GAP, isBarrier, Placeholders, tileWidth } from '@/components/device-tile';
 import { DeviceSheet } from '@/components/device-sheet';
+import { ListsCard } from '@/components/lists';
 import { RoomSection } from '@/components/room-section';
 import { SceneList } from '@/components/scene-list';
 import { Card, Screen } from '@/components/screen';
@@ -91,6 +92,8 @@ export default function DevicesScreen() {
       )}
 
       {!!q && !shown.length && <ThemedText themeColor="textSecondary">Nothing called “{query.trim()}”.</ThemedText>}
+
+      {!q && <ListsCard />}
 
       {!q && roomNames.length > 2 && (
         // Jump to a room: the list gets long.
