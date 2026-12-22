@@ -32,7 +32,8 @@ struct Provider: AppIntentTimelineProvider {
     await entry(configuration, context.family)
   }
 
-  // ponytail: refreshes every 15 min and after each tap; changes made elsewhere (Alexa, the app) show up on the next refresh.
+  // ponytail: refreshes every 15 min, after each tap and when the app goes to the background (reloadWidgets in
+  // src/ha.tsx); changes made elsewhere (Alexa, automations) show up on the next refresh.
   func timeline(for configuration: ChooseDevices, in context: Context) async -> Timeline<Entry> {
     Timeline(entries: [await entry(configuration, context.family)], policy: .after(.now.addingTimeInterval(15 * 60)))
   }

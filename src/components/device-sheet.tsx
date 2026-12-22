@@ -1,7 +1,8 @@
 import Slider from '@react-native-community/slider';
 import type { HassEntity } from 'home-assistant-js-websocket';
-import { Alert, Button, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Button } from '@/components/text-button';
 import { showActionSheet } from '@/components/action-sheet';
 import { AlertRows } from '@/components/announce-settings';
 import { Modal } from '@/components/modal';

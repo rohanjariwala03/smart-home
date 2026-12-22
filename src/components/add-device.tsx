@@ -1,7 +1,8 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Button, FlatList, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
+import { Button } from '@/components/text-button';
 import { Modal } from '@/components/modal';
 import { Card } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';

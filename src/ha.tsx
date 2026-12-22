@@ -16,6 +16,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { Alert, AppState, Platform } from 'react-native';
 
 import { pickAddress } from '@/pick-address';
+import { reloadWidgets } from '../modules/ha-discovery';
 import { DEMO_CREDS, DEMO_REGISTRY, demoCall, demoEntities, setDemo, useDemo } from '@/demo';
 
 // home-assistant-js-websocket handles the auth handshake, request ids,
@@ -165,7 +166,9 @@ export function HAProvider({ children }: { children: ReactNode }) {
   }, [creds, demo, entities, registry]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active' || !latest.current) return;
+      if (st === 'active') return;
+      reloadWidgets(); // so they show what was just switched here, not wait for their 15-minute refresh
+      if (!latest.current) return;
       try {
         LAST.write(JSON.stringify(latest.current));
       } catch {}
@@ -180,6 +183,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
     let unsub: (() => void) | undefined;
 
     let reconnect: ReturnType<typeof setTimeout> | undefined;
+    let registryTimer: ReturnType<typeof setTimeout> | undefined;
     let foreground: { remove: () => void } | undefined;
     const { remote } = creds;
     const open = (url: string, retries: number) =>
@@ -210,9 +214,16 @@ export function HAProvider({ children }: { children: ReactNode }) {
                 .finally(() => clearTimeout(t));
             });
         }
-        // ponytail: registries reload on (re)connect only; subscribe to *_registry_updated if live edits matter.
         const refreshAreas = () => loadRegistry(connection).then(setRegistry, () => {});
         refreshAreas();
+        // Rooms, names and new devices edited in Home Assistant while the app is open. Edits come in bursts, so wait
+        // a second. HA lets non-admin users subscribe to these three, and the library resubscribes after a reconnect.
+        const later = () => {
+          clearTimeout(registryTimer);
+          registryTimer = setTimeout(refreshAreas, 1000);
+        };
+        for (const type of ['area_registry_updated', 'device_registry_updated', 'entity_registry_updated'])
+          connection.subscribeEvents(later, type).catch(() => {});
         connection.addEventListener('ready', () => {
           setLive('ready');
           refreshAreas();
@@ -232,6 +243,7 @@ export function HAProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
       clearTimeout(reconnect);
+      clearTimeout(registryTimer);
       foreground?.remove();
       unsub?.();
       c?.close();

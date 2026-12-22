@@ -1,3 +1,4 @@
+import { Asset } from 'expo-asset';
 import * as SecureStore from 'expo-secure-store';
 import type { HassEntities, HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
@@ -40,8 +41,12 @@ export function useDemo() {
   return value;
 }
 
-// ponytail: camera stills are hotlinked from Unsplash (free licence); bundle our own images before relying on offline demos.
-const still = (id: string) => `https://images.unsplash.com/photo-${id}?w=1200&q=70&auto=format&fit=crop`;
+// Camera stills (Unsplash, free licence) ship with the app, so the demo works offline and for App Review. The
+// screens add `&t=…` to a picture's address to refresh it, so the address always has a `?`.
+const still = (image: number) => {
+  const { uri } = Asset.fromModule(image);
+  return uri.includes('?') ? uri : `${uri}?demo`;
+};
 
 type Spec = [id: string, state: string, room: string | null, attributes: Record<string, unknown>];
 
@@ -57,8 +62,8 @@ const SPECS: Spec[] = [
   ['vacuum.robot_vacuum', 'docked', 'Kitchen', { friendly_name: 'Robot Vacuum', battery_level: 87, supported_features: 12372 }],
   ['climate.thermostat', 'heat_cool', 'Living Room', { friendly_name: 'Thermostat', hvac_modes: ['off', 'heat', 'cool', 'heat_cool'], hvac_action: 'idle', current_temperature: 22, target_temp_low: 21, target_temp_high: 24, min_temp: 7, max_temp: 35, supported_features: 2 }],
   ['weather.home', 'partlycloudy', null, { friendly_name: 'Home', temperature: 4, temperature_unit: '°C', humidity: 68, wind_speed: 12, wind_speed_unit: 'km/h', wind_bearing: 225 }],
-  ['camera.front_door', 'idle', 'Front Door', { friendly_name: 'Front Door', snapshot_of: 'demo_front_door', entity_picture: still('1790465221331-c1fa6f9c64fb') }],
-  ['camera.living_room', 'idle', 'Living Room', { friendly_name: 'Living Room', snapshot_of: 'demo_living_room', entity_picture: still('1671966550483-bed07f4c93b4') }],
+  ['camera.front_door', 'idle', 'Front Door', { friendly_name: 'Front Door', snapshot_of: 'demo_front_door', entity_picture: still(require('@/assets/images/demo/front-door.jpg')) }],
+  ['camera.living_room', 'idle', 'Living Room', { friendly_name: 'Living Room', snapshot_of: 'demo_living_room', entity_picture: still(require('@/assets/images/demo/living-room.jpg')) }],
   ['cover.living_room_blinds', 'open', 'Living Room', { friendly_name: 'Living Room Blinds', device_class: 'blind', current_position: 100, supported_features: 15 }],
   ['cover.garage_door', 'closed', 'Garage', { friendly_name: 'Garage Door', device_class: 'garage', supported_features: 11 }],
   ['lock.front_door', 'locked', 'Front Door', { friendly_name: 'Front Door Lock', supported_features: 0 }],
@@ -70,7 +75,7 @@ const SPECS: Spec[] = [
   ['scene.bedtime', '', null, { friendly_name: 'Bedtime' }],
   // A camera from any other integration (Frigate, UniFi, Reolink…): no snapshot_of, live view through Home Assistant.
   ['sensor.front_door_last_detection', 'Person', null, { friendly_name: 'Front Door Last detection', created_at: new Date(Date.now() - 2 * 60e3).toISOString() }],
-  ['camera.backyard', 'idle', 'Backyard', { friendly_name: 'Backyard', supported_features: 2, entity_picture: still('1558036117-15d82a90b9b1') }],
+  ['camera.backyard', 'idle', 'Backyard', { friendly_name: 'Backyard', supported_features: 2, entity_picture: still(require('@/assets/images/demo/backyard.jpg')) }],
 ];
 
 /** Pinned to Home the first time the demo opens, so the dashboard looks lived-in. */

@@ -2,6 +2,7 @@ import ExpoModulesCore
 import CoreLocation
 import Network
 import WeatherKit
+import WidgetKit
 
 // Home Assistant advertises _home-assistant._tcp over Bonjour (its zeroconf integration, on by default), with its
 // name and address in the TXT record. The app's Info.plist lists the service type (NSBonjourServices), or iOS
@@ -10,12 +11,16 @@ public class HaDiscoveryModule: Module {
   public func definition() -> ModuleDefinition {
     Name("HaDiscovery")
 
+    // The home-screen widgets and Control Center controls fetch their states again now, not at their next refresh.
+    Function("reloadWidgets") {
+      WidgetCenter.shared.reloadAllTimelines()
+      if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
+    }
+
     AsyncFunction("find") { (seconds: Double) async -> [[String: String]] in
       await Finder().run(seconds: seconds)
     }
 
-    // True when iOS blocks this app from the home network (Settings › Apps › Kestrel › Local Network is off, or
-    // "Don't Allow" was chosen). Sign-in still works then, in Safari's login sheet, so this is easy to miss.
     // Apple Weather for the home's location (from Home Assistant), shaped like Home Assistant's weather entity and
     // forecasts so the weather card shows either. Used only when Home Assistant has no weather entity.
     AsyncFunction("weather") { (lat: Double, lon: Double, imperial: Bool) async throws -> [String: Any] in
@@ -52,6 +57,8 @@ public class HaDiscoveryModule: Module {
       ]
     }
 
+    // True when iOS blocks this app from the home network (Settings › Apps › Kestrel › Local Network is off, or
+    // "Don't Allow" was chosen). Sign-in still works then, in Safari's login sheet, so this is easy to miss.
     AsyncFunction("localNetworkDenied") { (host: String, port: Int) async -> Bool in
       await withCheckedContinuation { done in
         guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { return done.resume(returning: false) }

@@ -1,5 +1,5 @@
 // The bits of expo-file-system Kestrel uses, for the Mac app: small cache files live in localStorage, downloads
-// become blob: URLs. ponytail: teaching faces (vision.ts posts a File as a body) doesn't work on Mac yet.
+// become blob: URLs.
 export const Paths = { cache: 'cache' };
 export class Directory {
   constructor(readonly name: string) {}
