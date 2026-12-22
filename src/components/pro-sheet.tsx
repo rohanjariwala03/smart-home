@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { Modal } from '@/components/modal';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { buy, FREE_FACES, hidePro, restore, usePro } from '@/pro';
+import { activate, buy, forgetKey, FREE_FACES, GUMROAD, hidePro, KEYED, restore, usePro } from '@/pro';
 
 const GOLD = '#E8B44A'; // the app icon's house
 
@@ -17,7 +17,7 @@ const FEATURES: [SFSymbol, string, string][] = [
   ['house.and.flag', 'More than one home', 'The cottage, your parents’ place: switch homes in one tap.'],
   ['person.crop.square.badge.camera', 'More faces', `Teach the cameras more than ${FREE_FACES} people.`],
   ['dollarsign.circle', 'Energy bill', 'What this month costs so far, and which devices use the most.'],
-  ['paintpalette', 'Themes and icons', 'Accent colours and app icons to match your home.'],
+  ['paintpalette', 'Themes and icons', 'Accent colours, and app icons on iPhone, to match your home.'],
 ];
 
 const TERMS = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
@@ -68,7 +68,8 @@ export function ProSheet() {
               </View>
             </View>
           ))}
-          {!pro && (
+          {KEYED && <KeyPanel pro={pro} />}
+          {!pro && !KEYED && (
             <>
               {!plans.length && <ActivityIndicator style={styles.loading} />}
               {plans.map((p, i) => (
@@ -119,7 +120,75 @@ export function ProSheet() {
   );
 }
 
+/** Kestrel for Mac from the website: buy a license key on Gumroad, then paste it here. */
+function KeyPanel({ pro }: { pro: boolean }) {
+  const theme = useTheme();
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  if (pro)
+    return (
+      <Pressable onPress={() => void forgetKey()}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.fine}>
+          Moving to another Mac? Remove the license key from this one
+        </ThemedText>
+      </Pressable>
+    );
+
+  const go = async () => {
+    setBusy(true);
+    setProblem('');
+    try {
+      if (await activate(key)) hidePro();
+      else setProblem('Gumroad doesn’t know that key. It’s in your Gumroad receipt email.');
+    } catch {
+      setProblem('Couldn’t reach Gumroad. Check the internet connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL(GUMROAD)} style={styles.buy}>
+        <ThemedText style={styles.buyText}>Buy Kestrel Pro, $9.99</ThemedText>
+      </Pressable>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.fine}>
+        Pay once, no subscription. Gumroad emails you a license key: paste it here.
+      </ThemedText>
+      <TextInput
+        style={[styles.input, { color: theme.text, borderColor: theme.textSecondary }]}
+        value={key}
+        onChangeText={setKey}
+        onSubmitEditing={() => key.trim() && void go()}
+        placeholder="License key"
+        placeholderTextColor={theme.textSecondary}
+        autoCapitalize="characters"
+        autoCorrect={false}
+      />
+      <Pressable
+        accessibilityRole="button"
+        disabled={!key.trim() || busy}
+        onPress={() => void go()}
+        style={[styles.plan, styles.center, { borderColor: GOLD }, (!key.trim() || busy) && styles.dim]}>
+        {busy ? <ActivityIndicator /> : <ThemedText type="smallBold">Turn on Pro</ThemedText>}
+      </Pressable>
+      {!!problem && (
+        <ThemedText type="small" style={styles.fine}>
+          {problem}
+        </ThemedText>
+      )}
+      <Pressable onPress={() => Linking.openURL(PRIVACY)}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.fine}>
+          Privacy
+        </ThemedText>
+      </Pressable>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  input: { borderWidth: 1, borderRadius: 10, padding: Spacing.two, fontSize: 16 },
+  center: { justifyContent: 'center' },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', padding: Spacing.three },
   body: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six, gap: Spacing.three, alignItems: 'stretch' },

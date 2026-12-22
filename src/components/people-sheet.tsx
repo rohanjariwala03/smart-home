@@ -11,7 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { isEcho, name as nameOf, players, switchables, useHA } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
-import { FREE_FACES, showPro, usePro } from '@/pro';
+import { FREE_FACES, showPro, SOLD_HERE, usePro } from '@/pro';
 import { addPhotos, auth, faceUrl, removePerson, usePeople } from '@/vision';
 
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N}_ .'-]{0,39}$/u; // what Blink Vision accepts as a name
@@ -123,7 +123,7 @@ export function PeopleSheet({ onClose }: { onClose: () => void }) {
                   <Chip
                     icon="photo.on.rectangle"
                     label="Choose photos"
-                    disabled={!!busy || !NAME.test(name.trim())}
+                    disabled={!!busy || !NAME.test(name.trim()) || (!pro && !SOLD_HERE && (people?.length ?? 0) >= FREE_FACES)}
                     onPress={() =>
                       // People taught before Pro existed stay; only adding past the free ones needs Pro.
                       !pro && (people?.length ?? 0) >= FREE_FACES

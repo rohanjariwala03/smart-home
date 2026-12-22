@@ -11,7 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { isDemo } from '@/demo';
 import { name as nameOf, useHA, type Creds } from '@/ha';
 import { useTheme } from '@/hooks/use-theme';
-import { showPro, usePro } from '@/pro';
+import { showPro, SOLD_HERE, usePro } from '@/pro';
 import { auth } from '@/vision';
 
 // Pro: guest passes, kept by the Kestrel push integration in Home Assistant (guests.py in ha-kestrel-push).
@@ -87,7 +87,7 @@ export function GuestPasses() {
           <Chip icon="xmark.circle" label="End" onPress={() => revoke(p)} />
         </View>
       ))}
-      {passes !== null && (
+      {passes !== null && (pro || SOLD_HERE) && (
         <View style={styles.chips}>
           <Chip
             icon="plus"

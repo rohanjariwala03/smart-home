@@ -1,6 +1,6 @@
 // Kestrel for Mac. Serves the Expo web build (mac/web, from `npm run build`) at app://kestrel and shows it in a window
 // and in a menu bar popover. Secrets are encrypted with the macOS Keychain via safeStorage.
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, nativeTheme, net, protocol, safeStorage, shell, screen } = require('electron');
+const { app, BrowserWindow, Menu, dialog, Tray, ipcMain, nativeImage, nativeTheme, net, protocol, safeStorage, shell, screen } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -33,6 +33,8 @@ ipcMain.handle('vault:del', (_e, k) => {
   delete load()[k];
   save();
 });
+
+ipcMain.on('mas', (e) => (e.returnValue = !!process.mas));
 
 ipcMain.handle('theme', (_e, v) => {
   nativeTheme.themeSource = v === 'light' || v === 'dark' ? v : 'system';
@@ -163,7 +165,26 @@ app.whenReady().then(() => {
 
   if (fs.existsSync(ICON)) app.dock?.setIcon(ICON);
   showMain();
+  if (!process.mas && app.isPackaged) void checkForUpdate();
 });
+
+// The website build has no App Store to update it: once a launch, offer the newest mac-* GitHub release.
+async function checkForUpdate() {
+  try {
+    const res = await net.fetch('https://api.github.com/repos/rohanjariwala03/smart-home/releases?per_page=30');
+    const latest = (await res.json()).find((r) => r.tag_name?.startsWith('mac-') && !r.draft && !r.prerelease);
+    const v = latest?.tag_name.slice(4);
+    const newer = v && v.localeCompare(app.getVersion(), undefined, { numeric: true }) > 0;
+    if (!newer) return;
+    const { response } = await dialog.showMessageBox({
+      message: `Kestrel ${v} is out`,
+      detail: `You have ${app.getVersion()}. Download the new version, then drag it into Applications to replace this one.`,
+      buttons: ['Download', 'Later'],
+      defaultId: 0,
+    });
+    if (response === 0) shell.openExternal(latest.html_url);
+  } catch {} // offline: ask next launch
+}
 
 app.on('activate', showMain);
 // Closing the window keeps Kestrel in the menu bar; Quit (⌘Q or the menu bar icon's menu) ends it.

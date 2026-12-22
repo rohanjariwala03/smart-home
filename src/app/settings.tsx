@@ -14,7 +14,7 @@ import { YourDevices } from '@/components/remove-devices';
 import { GuestPasses } from '@/components/guest-passes';
 import { Card, Disclosure, Screen } from '@/components/screen';
 import { park, removeHome, useHomes } from '@/homes';
-import { manage, SELLING, showPro, usePro } from '@/pro';
+import { KEYED, manage, showPro, SOLD_HERE, usePro } from '@/pro';
 import { store } from '../../modules/store';
 import { ThemedText } from '@/components/themed-text';
 import { WallSetting } from '@/components/wall';
@@ -411,7 +411,7 @@ function HomesSetting() {
       <ThemedText type="smallBold">Homes</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {current ? `This is ${current.name}.` : 'Sign in to another home above, or go back to one of these.'}
-        {pro || homes.length ? '' : ' With Kestrel Pro, add the cottage or your parents’ place and switch in one tap.'}
+        {pro || homes.length || !SOLD_HERE ? '' : ' With Kestrel Pro, add the cottage or your parents’ place and switch in one tap.'}
       </ThemedText>
       {homes.map((h) => (
         <View key={h.creds.url} style={styles.chips}>
@@ -428,7 +428,7 @@ function HomesSetting() {
           />
         </View>
       ))}
-      {current && (
+      {current && (pro || SOLD_HERE) && (
         <View style={styles.chips}>
           <Chip
             icon="plus"
@@ -441,20 +441,24 @@ function HomesSetting() {
   );
 }
 
-/** Kestrel Pro: what it is and how to get it, or manage it once subscribed. Only on iOS, where it's sold. */
+/** Kestrel Pro: what it is and how to get it, or manage it once bought. Only where it's sold. */
 function ProSetting() {
   const { pro } = usePro();
-  if (Platform.OS !== 'ios' || !SELLING) return null;
+  if (!SOLD_HERE) return null;
   return (
     <Card>
       <ThemedText type="smallBold">Kestrel Pro</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {pro
           ? 'Thanks for supporting Kestrel. Guest passes, more homes, more faces, the energy bill, themes and icons are on.'
-          : 'Guest passes, more than one home, more faces, the energy bill, themes and app icons. Try it free for 7 days.'}
+          : KEYED
+            ? 'Guest passes, more than one home, more faces, the energy bill and themes. $9.99 once.'
+            : 'Guest passes, more than one home, more faces, the energy bill, themes and app icons. Try it free for 7 days.'}
       </ThemedText>
       <View style={styles.chips}>
-        {pro ? (
+        {pro && KEYED ? (
+          <Chip icon="key" label="License key" onPress={() => showPro()} />
+        ) : pro ? (
           <Chip icon="gearshape" label="Manage subscription" onPress={() => void manage()} />
         ) : (
           <Chip icon="sparkles" label="See Kestrel Pro" onPress={() => showPro()} />
@@ -479,6 +483,7 @@ function ThemeSetting() {
   const [icon, setIcon] = useState<string | null>(null);
   useEffect(() => void store?.icon().then(setIcon, () => {}), []);
   const gate = (go: () => void) => (pro ? go() : showPro('Make Kestrel yours with themes and icons'));
+  if (!pro && !SOLD_HERE) return null;
   return (
     <Card>
       <ThemedText type="smallBold">Accent colour</ThemedText>

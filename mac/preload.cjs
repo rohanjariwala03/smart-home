@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('kestrelVault', {
   del: (k) => ipcRenderer.invoke('vault:del', k),
 });
 contextBridge.exposeInMainWorld('kestrel', {
+  mas: ipcRenderer.sendSync('mas'), // Mac App Store build, vs the website's (src/pro.tsx)
   theme: (v) => ipcRenderer.invoke('theme', v),
   signIn: (page, redirect) => ipcRenderer.invoke('sign-in', page, redirect),
 });
