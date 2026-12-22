@@ -5,7 +5,7 @@ import { Modal } from '@/components/modal';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { DEVICE, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { activate, buy, forgetKey, GUMROAD, hidePro, KEYED, restore, usePro } from '@/pro';
 
@@ -24,7 +24,7 @@ const PRIVACY = 'https://rohanjariwala.web.app/kestrel/privacy/';
 
 /** The Kestrel Pro paywall, opened with showPro(why). */
 export function ProSheet() {
-  const { why, plans, pro } = usePro();
+  const { why, plans, pro, hasKey } = usePro();
   const theme = useTheme();
   const [chosen, setChosen] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -67,7 +67,7 @@ export function ProSheet() {
               </View>
             </View>
           ))}
-          {KEYED && <KeyPanel pro={pro} />}
+          {KEYED && <KeyPanel pro={pro} hasKey={!!hasKey} />}
           {!pro && !KEYED && (
             <>
               {!plans.length && <ActivityIndicator style={styles.loading} />}
@@ -119,19 +119,23 @@ export function ProSheet() {
   );
 }
 
-/** Kestrel for Mac from the website: buy a license key on Gumroad, then paste it here. */
-function KeyPanel({ pro }: { pro: boolean }) {
+/** The website's desktop app and the Android APK: buy a license key on Gumroad, then paste it here. */
+function KeyPanel({ pro, hasKey }: { pro: boolean; hasKey: boolean }) {
   const theme = useTheme();
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   if (pro)
-    return (
+    return hasKey ? (
       <Pressable onPress={() => void forgetKey()}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.fine}>
-          Moving to another Mac? Remove the license key from this one
+          Moving to another {DEVICE}? Remove the license key from this one
         </ThemedText>
       </Pressable>
+    ) : (
+      <ThemedText type="small" themeColor="textSecondary" style={styles.fine}>
+        You used Kestrel before Pro came to Android, so it’s on for you. Thanks!
+      </ThemedText>
     );
 
   const go = async () => {

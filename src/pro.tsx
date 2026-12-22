@@ -10,22 +10,23 @@ export const PLANS = ['com.rohanjariwala.kestrel.pro.yearly', 'com.rohanjariwala
 // Pro isn't on sale yet (no Paid Apps Agreement), so everyone gets it. Set true to sell it again.
 export const SELLING = false;
 
-// Kestrel for Mac comes two ways (mac/main.cjs says which): from the Mac App Store, where Pro isn't offered (Apple
-// wouldn't allow a key), and from the website, where Pro is a Gumroad license key.
-const mac = (globalThis as { kestrel?: { mas: boolean } }).kestrel;
-export const KEYED = !!mac && !mac.mas;
+// The desktop app (mac/main.cjs) comes from the Mac App Store, where Pro isn't offered (Apple wouldn't allow a key),
+// or from the website for Mac and Windows, where Pro is a Gumroad license key. So is the Android APK (sideloaded: no
+// Play Store rules). ponytail: if Kestrel ever goes on Google Play, Pro there needs Play Billing instead.
+const desktop = (globalThis as { kestrel?: { mas: boolean } }).kestrel;
+export const KEYED = (!!desktop && !desktop.mas) || Platform.OS === 'android';
 export const GUMROAD = 'https://rohanjariwala.gumroad.com/l/kestrel-pro';
 const GUMROAD_PRODUCT_ID = 'PgbBg7rL8zmqdXiKIknoWA=='; // Gumroad › Kestrel Pro › Content › License key
 const KEY = 'kestrel-pro-key';
+const BEFORE = 'kestrel-pro-before'; // Android: '1' when this phone used Kestrel before Pro came to Android
 
 /** Whether this build can sell Pro. Where it can't, Pro's buttons are hidden rather than opening a paywall. */
 export const SOLD_HERE = Platform.OS === 'ios' ? SELLING && !!store : KEYED;
 
-type State = { pro: boolean; plans: Plan[]; why?: string };
+type State = { pro: boolean; plans: Plan[]; why?: string; hasKey?: boolean };
 
-// ponytail: Android is a sideloaded APK with no store to bill through, so it gets everything (as does a plain browser,
-// which is only ever dev). Add Google Play Billing if Kestrel ever ships on the Play Store.
-let state: State = { pro: Platform.OS === 'ios' ? !SELLING || !store : !mac, plans: [] };
+// A plain browser (only ever dev) gets everything.
+let state: State = { pro: Platform.OS === 'ios' ? !SELLING || !store : !desktop && Platform.OS !== 'android', plans: [] };
 const listeners = new Set<() => void>();
 const set = (next: Partial<State>) => {
   state = { ...state, ...next };
@@ -55,29 +56,40 @@ const verify = (key: string, count: boolean): Promise<Verified> =>
   }).then((r) => r.json());
 const good = (v: Verified) => v.success && !v.purchase?.refunded && !v.purchase?.chargebacked && !v.purchase?.disputed;
 
+/** Android phones that were signed in before this version keep Pro without a key, decided once on the first launch. */
+async function before() {
+  const seen = await SecureStore.getItemAsync(BEFORE);
+  if (seen) return seen === '1';
+  const used = !!(await SecureStore.getItemAsync('ha-creds')); // src/ha.tsx: saved by an earlier version's sign-in
+  await SecureStore.setItemAsync(BEFORE, used ? '1' : '0');
+  return used;
+}
+
 if (KEYED)
-  SecureStore.getItemAsync(KEY).then(async (key) => {
+  (async () => {
+    if (Platform.OS === 'android' && (await before().catch(() => false))) return set({ pro: true });
+    const key = await SecureStore.getItemAsync(KEY);
     if (!key) return;
-    set({ pro: true });
+    set({ pro: true, hasKey: true });
     // Checked again once a launch. Only Gumroad saying no (refunded, disputed, key disabled) takes Pro away; being
     // offline doesn't.
     const v = await verify(key, false).catch(() => null);
     if (v && !good(v)) await forgetKey();
-  });
+  })();
 
 /** Turns Pro on with a Gumroad license key; false if Gumroad doesn't know it. Throws when Gumroad can't be reached. */
 export async function activate(key: string) {
   const k = key.trim();
   if (!good(await verify(k, true))) return false;
   await SecureStore.setItemAsync(KEY, k);
-  set({ pro: true });
+  set({ pro: true, hasKey: true });
   return true;
 }
 
-/** Takes the key off this Mac (to move it to another one). */
+/** Takes the key off this device (to move it to another one). */
 export async function forgetKey() {
   await SecureStore.deleteItemAsync(KEY);
-  set({ pro: false });
+  set({ pro: false, hasKey: false });
 }
 
 /** Whether this Apple ID has Kestrel Pro, and the paywall's state. */
