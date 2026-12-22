@@ -63,17 +63,18 @@ PRIVATE BY DESIGN
 TRY IT FIRST
 • No Home Assistant yet? Tap "Try the demo house" on the welcome screen to look around.
 
-KESTREL PRO (OPTIONAL)
+ALSO INCLUDED
 • Guest passes: a link for a cleaner, dog walker or guest that works only the devices you pick, until it ends
 • More than one home: the cottage or your parents' place, one tap apart
 • Teach the cameras more than 3 faces
 • Energy bill: this month's cost so far and which devices use the most
 • Accent colours and app icons
-Everything else in Kestrel is free. Kestrel Pro is $2.99 a month or $19.99 a year, with a 7-day free trial for new
-subscribers. Payment is charged to your Apple ID when you confirm (after the trial, if you have one). It renews
-automatically unless cancelled at least 24 hours before the end of the period, in Settings › Apple ID ›
-Subscriptions. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ · Privacy:
-https://rohanjariwala.web.app/kestrel/privacy/
+Kestrel is free, with no ads and no subscriptions. Privacy: https://rohanjariwala.web.app/kestrel/privacy/
+<!-- When Pro goes on sale (SELLING in src/pro.tsx): heading "KESTREL PRO (OPTIONAL)", plus "Everything else in Kestrel is
+free. Kestrel Pro is $2.99 a month or $19.99 a year, with a 7-day free trial for new subscribers. Payment is charged to
+your Apple ID when you confirm (after the trial, if you have one). It renews automatically unless cancelled at least 24
+hours before the end of the period, in Settings › Apple ID › Subscriptions. Terms of Use:
+https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" -->
 
 Kestrel needs a Home Assistant server (2025.1 or newer recommended) on your network or reachable remotely. Kestrel is
 an independent app and is not affiliated with or endorsed by Home Assistant or the Open Home Foundation.
@@ -86,7 +87,8 @@ smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,
 
 1.1.0:
 
-- Kestrel Pro: guest passes, more than one home, more than 3 recognized faces, your energy bill, accent colours and app icons. $2.99 a month or $19.99 a year, free for the first week. Everything else stays free.
+- More than one home: switch between the cottage and your parents' place in one tap.
+- Teach the cameras as many faces as you like, and pick an accent colour and app icon.
 - Guest passes: send a link that opens chosen locks, lights and doors until it expires. Needs Kestrel push 1.1.
 - Energy bill: this month's cost so far, an estimate for the month, and the devices that used the most.
 - To-do and shopping lists: tick things off, add items and see what's due, right on Home. Works with Home Assistant's Shopping List, Local To-do, Todoist, Google Tasks and other lists.
@@ -147,8 +149,7 @@ smarthome://demo). The demo house
 is made up, lives on the device and shows every screen. Live camera view needs real cameras, so in the demo it shows a
 message instead.
 
-Kestrel Pro: in the demo house, Settings › Kestrel Pro › See Kestrel Pro opens the paywall (sandbox purchases work
-there). Settings › Guest passes › New guest pass shows how a pass is made; making one needs the Kestrel push integration in a
+Settings › Guest passes › New guest pass shows how a pass is made; making one needs the Kestrel push integration in a
 real Home Assistant, so the demo house says so instead.
 
 ## In-app purchases (subscription group "Kestrel Pro")
