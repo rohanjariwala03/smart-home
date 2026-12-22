@@ -25,10 +25,12 @@ import {
 
 const AUTO_OFF = [5, 15, 30, 60, 120];
 
-// Things a schedule can do, per domain. Lights/switches: on/off; vacuums: start/dock; Blink: arm/disarm.
+// Things a schedule can do, per domain. Lights/switches: on/off; vacuums and mowers: start/dock; Blink: arm/disarm.
 const actionsFor = (domain: string): [string, string][] =>
   domain === 'vacuum'
     ? [['vacuum.start', 'Start cleaning'], ['vacuum.return_to_base', 'Dock']]
+    : domain === 'lawn_mower'
+    ? [['lawn_mower.start_mowing', 'Start mowing'], ['lawn_mower.dock', 'Dock']]
     : domain === 'alarm_control_panel'
       ? [['alarm_control_panel.alarm_arm_away', 'Arm'], ['alarm_control_panel.alarm_disarm', 'Disarm']]
       : domain === 'cover'
@@ -124,7 +126,7 @@ export function ScheduleCard({ entity }: { entity: HassEntity }) {
         </View>
       )}
 
-      {!coded && domain !== 'vacuum' && domain !== 'alarm_control_panel' && (domain !== 'cover' || guarded(entity)) && (
+      {!coded && domain !== 'vacuum' && domain !== 'lawn_mower' && domain !== 'alarm_control_panel' && (domain !== 'cover' || guarded(entity)) && (
         <>
           <ThemedText type="smallBold">{AUTO[domain]?.title ?? 'Auto-off'}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">

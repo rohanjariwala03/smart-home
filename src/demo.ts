@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Settings } from 'react-native';
 
 import type { Creds, Device } from '@/ha';
+import type { TodoItem } from '@/todo';
 
 // Demo mode: a made-up house that lives in memory, for App Review, screenshots, and trying the app without a Home
 // Assistant. HAProvider swaps it in for the real connection. Its creds have an empty url, so `creds.url + picture`
@@ -50,6 +51,22 @@ const still = (image: number) => {
 
 type Spec = [id: string, state: string, room: string | null, attributes: Record<string, unknown>];
 
+// The demo's to-do lists keep their items on the entity (useTodoItems reads them there); the state is what's left.
+const day = (offset: number) => {
+  const d = new Date(Date.now() + offset * 86_400_000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const todo = (list: string, items: [summary: string, done?: boolean, due?: string][]): TodoItem[] =>
+  items.map(([summary, done, due], i) => ({ uid: `${list}-${i}`, summary, status: done ? 'completed' : 'needs_action', due }));
+const SHOPPING = todo('shopping', [['Milk'], ['Eggs'], ['Coffee beans'], ['Bananas'], ['Dish soap'], ['Bread', true]]);
+const CHORES = todo('chores', [
+  ['Book the chimney sweep', false, day(-1)],
+  ['Take out the recycling', false, day(0)],
+  ['Change the furnace filter', false, day(3)],
+  ['Clean the gutters', true],
+]);
+const left = (items: TodoItem[]) => String(items.filter((i) => i.status === 'needs_action').length);
+
 const SPECS: Spec[] = [
   ['light.ceiling_lights', 'on', 'Living Room', { friendly_name: 'Ceiling Lights', brightness: 200, color_mode: 'brightness', supported_color_modes: ['brightness'] }],
   ['light.tv_backlight', 'on', 'Living Room', { friendly_name: 'TV Backlight', brightness: 160, color_mode: 'hs', hs_color: [28, 85], rgb_color: [255, 150, 38], supported_color_modes: ['hs'] }],
@@ -60,6 +77,9 @@ const SPECS: Spec[] = [
   ['fan.bedroom_fan', 'off', 'Bedroom', { friendly_name: 'Bedroom Fan', percentage: 0, percentage_step: 25, supported_features: 49 }],
   ['media_player.living_room_tv', 'playing', 'Living Room', { friendly_name: 'Living Room TV', device_class: 'tv', app_name: 'YouTube', media_title: 'Lo-fi beats to relax to', volume_level: 0.3, supported_features: 16773 }],
   ['vacuum.robot_vacuum', 'docked', 'Kitchen', { friendly_name: 'Robot Vacuum', battery_level: 87, supported_features: 12372 }],
+  ['lawn_mower.robot_mower', 'docked', 'Backyard', { friendly_name: 'Robot Mower', battery_level: 100, supported_features: 7 }],
+  ['todo.shopping_list', left(SHOPPING), null, { friendly_name: 'Shopping List', supported_features: 15, items: SHOPPING }],
+  ['todo.chores', left(CHORES), null, { friendly_name: 'Chores', supported_features: 31, items: CHORES }],
   ['climate.thermostat', 'heat_cool', 'Living Room', { friendly_name: 'Thermostat', hvac_modes: ['off', 'heat', 'cool', 'heat_cool'], hvac_action: 'idle', current_temperature: 22, target_temp_low: 21, target_temp_high: 24, min_temp: 7, max_temp: 35, supported_features: 2 }],
   ['weather.home', 'partlycloudy', null, { friendly_name: 'Home', temperature: 4, temperature_unit: '°C', humidity: 68, wind_speed: 12, wind_speed_unit: 'km/h', wind_bearing: 225 }],
   ['camera.front_door', 'idle', 'Front Door', { friendly_name: 'Front Door', snapshot_of: 'demo_front_door', entity_picture: still(require('@/assets/images/demo/front-door.jpg')) }],
@@ -85,6 +105,7 @@ export const DEMO_FAVOURITES = [
   'camera.backyard',
   'scene.movie_night',
   'scene.good_morning',
+  'todo.shopping_list',
   'light.ceiling_lights',
   'light.tv_backlight',
   'light.kitchen_pendants',
@@ -94,6 +115,7 @@ export const DEMO_FAVOURITES = [
   'lock.front_door',
   'cover.garage_door',
   'alarm_control_panel.home_alarm',
+  'lawn_mower.robot_mower',
 ];
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown>, at: string): HassEntity => ({
@@ -197,6 +219,22 @@ export function demoCall(entities: HassEntities, domain: string, service: string
     return next;
   }
 
+  if (domain === 'todo') {
+    for (const id of ids(data)) {
+      const e = next[id];
+      if (!e) continue;
+      const is = (i: TodoItem, key: unknown) => [key].flat().some((k) => k === i.uid || k === i.summary);
+      let items = (e.attributes.items as TodoItem[] | undefined) ?? [];
+      if (service === 'add_item') items = [...items, { uid: `${id}-${Date.now()}`, summary: String(data.item), status: 'needs_action' }];
+      else if (service === 'update_item')
+        items = items.map((i) => (is(i, data.item) ? { ...i, ...(data.status && { status: data.status }), ...(data.rename && { summary: data.rename }) } : i));
+      else if (service === 'remove_item') items = items.filter((i) => !is(i, data.item));
+      else if (service === 'remove_completed_items') items = items.filter((i) => i.status !== 'completed');
+      set(id, left(items), { items });
+    }
+    return next;
+  }
+
   for (const id of ids(data)) {
     const e = next[id];
     if (!e) continue;
@@ -204,6 +242,11 @@ export function demoCall(entities: HassEntities, domain: string, service: string
     const kind = id.split('.')[0];
     if (kind === 'alarm_control_panel') {
       set(id, service === 'alarm_disarm' ? 'disarmed' : service.replace('alarm_arm_', 'armed_'));
+      continue;
+    }
+    if (kind === 'lawn_mower') {
+      const to: Record<string, string> = { start_mowing: 'mowing', pause: 'paused', dock: 'docked' };
+      if (to[service]) set(id, to[service]);
       continue;
     }
     if (kind === 'valve') {
@@ -238,6 +281,8 @@ export function demoCall(entities: HassEntities, domain: string, service: string
       set(id, undefined, { volume_level: data.volume_level });
     } else if (service === 'start') {
       set(id, 'cleaning');
+    } else if (service === 'pause') {
+      set(id, 'paused');
     } else if (service === 'return_to_base' || service === 'stop') {
       set(id, 'docked');
     }

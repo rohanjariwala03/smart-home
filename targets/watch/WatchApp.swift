@@ -37,8 +37,8 @@ struct WState: Decodable, Identifiable {
 /// A made-up home for App Review and screenshots, like the phone's demo house. Taps change it on the watch only.
 /// `-KestrelDemo YES` at launch opens it without tapping.
 enum WDemo {
-  // ponytail: camera stills hotlinked from Unsplash (free licence), as in the phone's demo house.
-  private static func still(_ id: String) -> String { "https://images.unsplash.com/photo-\(id)?w=600&q=70&auto=format&fit=crop" }
+  // Camera stills (Unsplash, free licence) ship with the watch app, so the demo works offline and for App Review.
+  private static func still(_ name: String) -> String? { Bundle.main.url(forResource: "demo-\(name)", withExtension: "jpg")?.absoluteString }
   private static func s(_ id: String, _ state: String, _ name: String, picture: String? = nil, doorbell: Bool = false) -> WState {
     let slug = picture == nil ? nil : "demo_" + id.split(separator: ".")[1]
     return WState(entity_id: id, state: state, attributes: .init(
@@ -46,9 +46,9 @@ enum WDemo {
   }
 
   static let states = [
-    s("camera.front_door", "idle", "Front Door", picture: still("1790465221331-c1fa6f9c64fb"), doorbell: true),
-    s("camera.living_room", "idle", "Living Room", picture: still("1671966550483-bed07f4c93b4")),
-    s("camera.backyard", "idle", "Backyard", picture: still("1558036117-15d82a90b9b1")),
+    s("camera.front_door", "idle", "Front Door", picture: still("front-door"), doorbell: true),
+    s("camera.living_room", "idle", "Living Room", picture: still("living-room")),
+    s("camera.backyard", "idle", "Backyard", picture: still("backyard")),
     s("light.ceiling_lights", "on", "Ceiling Lights"),
     s("light.tv_backlight", "on", "TV Backlight"),
     s("light.kitchen_pendants", "on", "Kitchen Pendants"),

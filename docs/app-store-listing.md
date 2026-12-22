@@ -28,6 +28,8 @@ INSTANT CONTROL
 • Lights, colours, fans, switches, TVs and speakers, grouped by room, with search
 • Locks, garage doors, gates, blinds and shutters, with a confirmation before anything opens
 • Alarm panels with their code and every arm mode, and water valves
+• Robot vacuums and lawn mowers: start, pause and dock
+• To-do and shopping lists on Home: tick things off and add items
 • Pin your favourites to Home and switch everything off in one tap
 • "Right now": what's worth a tap at this hour, like Good Morning, closing the blinds at dusk or locking up at night
 • Thermostat control with heat, cool and auto ranges
@@ -87,6 +89,8 @@ smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,
 - Kestrel Pro: guest passes, more than one home, more than 3 recognized faces, your energy bill, accent colours and app icons. $2.99 a month or $19.99 a year, free for the first week. Everything else stays free.
 - Guest passes: send a link that opens chosen locks, lights and doors until it expires. Needs Kestrel push 1.1.
 - Energy bill: this month's cost so far, an estimate for the month, and the devices that used the most.
+- To-do and shopping lists: tick things off, add items and see what's due, right on Home. Works with Home Assistant's Shopping List, Local To-do, Todoist, Google Tasks and other lists.
+- Robot lawn mowers: start, pause and send them back to the dock, with their battery.
 - Widgets and Control Center controls update as soon as you leave the app, not up to 15 minutes later.
 - Rooms, names and new devices you change in Home Assistant show up right away, without reopening the app.
 

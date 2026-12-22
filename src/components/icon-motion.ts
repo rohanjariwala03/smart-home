@@ -14,7 +14,7 @@ import {
 import type { SFSymbol } from '@/components/symbol';
 
 // How a device's icon moves while it's on, by what the icon shows (a Kasa switch with the Fan icon spins too):
-// fans spin, a TV flickers like a screen, speakers beat, heaters and coffee shimmer, a vacuum wiggles, lights glow.
+// fans spin, a TV flickers like a screen, speakers beat, heaters and coffee shimmer, a vacuum or mower wiggles, lights glow.
 export type Motion = 'spin' | 'flicker' | 'beat' | 'shimmer' | 'wiggle' | 'glow';
 
 export function motionOf(icon: SFSymbol): Motion | undefined {
@@ -22,7 +22,7 @@ export function motionOf(icon: SFSymbol): Motion | undefined {
   if (/^tv/.test(icon)) return 'flicker';
   if (/speaker|homepod/.test(icon)) return 'beat';
   if (/heater|cup|flame/.test(icon)) return 'shimmer';
-  if (/vacuum/.test(icon)) return 'wiggle';
+  if (/vacuum|leaf/.test(icon)) return 'wiggle';
   if (/lightbulb|lamp|light\.strip|sparkles|tree/.test(icon)) return 'glow';
   return undefined;
 }

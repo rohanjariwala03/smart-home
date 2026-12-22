@@ -19,8 +19,8 @@ import { climateLook } from '@/climate';
 import { showActionSheet } from '@/components/action-sheet';
 import { tintOf, useIconMotion } from '@/components/icon-motion';
 import { QuickControl, slideOf } from '@/components/quick-control';
+import { MOWER_STATE, VACUUM_STATE } from '@/components/robot';
 import { until, useTimer } from '@/components/device-extras';
-import { VACUUM_STATE } from '@/components/device-sheet';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { MAX_SCALE, ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -37,6 +37,8 @@ export const ICONS: Record<string, SFSymbol> = {
   scene: 'sparkles',
   script: 'play.fill',
   vacuum: 'robotic.vacuum.fill',
+  lawn_mower: 'leaf.fill',
+  todo: 'checklist',
   media_player: 'tv.fill',
   climate: 'thermometer.medium',
   cover: 'blinds.horizontal.closed',
@@ -239,7 +241,7 @@ export const active = (e: HassEntity) => e.state === 'on' || (domainOf(e) === 'm
 export const allDevices = (entities: HassEntities, registry: Record<string, Device>) =>
   [
     ...switchables(entities, registry),
-    ...byDomain(entities, 'vacuum', 'climate', 'cover', 'lock', 'valve'),
+    ...byDomain(entities, 'vacuum', 'lawn_mower', 'climate', 'cover', 'lock', 'valve'),
     // Blink's sync modules arm from the Cameras tab (so none until the registry says which those are).
     ...byDomain(entities, 'alarm_control_panel').filter((e) => registry[e.entity_id] && registry[e.entity_id].manufacturer !== 'Blink'),
     ...players(entities, registry),
@@ -273,12 +275,13 @@ export function useDevice(entity: HassEntity) {
   const { end } = useTimer(entity.entity_id);
   const off = unavailable(entity);
   const vacuum = domainOf(entity) === 'vacuum';
+  const mower = domainOf(entity) === 'lawn_mower';
   const media = domainOf(entity) === 'media_player';
   const echo = isEcho(entity);
   const barrier = isBarrier(entity);
   const shown = useOptimistic(
     entity,
-    barrier ? isOpen(entity) : vacuum ? entity.state === 'cleaning' : echo ? entity.state === 'playing' : active(entity),
+    barrier ? isOpen(entity) : vacuum ? entity.state === 'cleaning' : mower ? entity.state === 'mowing' : echo ? entity.state === 'playing' : active(entity),
   );
   const isOn = shown.isOn;
   const chosen = ICON_CHOICES.find((c) => c.mdi === entity.attributes.icon)?.symbol;
@@ -288,6 +291,7 @@ export function useDevice(entity: HassEntity) {
   const state =
     off ? 'Unavailable'
     : vacuum ? (VACUUM_STATE[entity.state] ?? entity.state)
+    : mower ? (MOWER_STATE[entity.state] ?? entity.state)
     : echo ? (isOn ? (entity.attributes.media_title ?? 'Playing') : 'Idle')
     : shown.waiting && !media ? (isOn ? 'Turning on…' : 'Turning off…')
     : !isOn ? 'Off'
@@ -333,10 +337,12 @@ export function useDevice(entity: HassEntity) {
 
   const toggle = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    // Vacuums have no toggle: tap starts, or pauses while cleaning. An Echo plays or pauses.
+    // Vacuums and mowers have no toggle: tap starts, or pauses while working. An Echo plays or pauses.
     shown.set(!isOn, () =>
       vacuum
         ? call('vacuum', isOn ? 'pause' : 'start', { entity_id: entity.entity_id })
+        : mower
+        ? call('lawn_mower', isOn ? 'pause' : 'start_mowing', { entity_id: entity.entity_id })
         : echo
         ? call('media_player', 'media_play_pause', { entity_id: entity.entity_id })
         : call(domainOf(entity), isOn ? 'turn_off' : 'turn_on', { entity_id: entity.entity_id }),
@@ -457,6 +463,7 @@ function useTileMenu(entity: HassEntity, isOn: boolean, toggle: (() => void) | u
   const lock = domainOf(entity) === 'lock';
   const verb =
     domainOf(entity) === 'alarm_control_panel' ? (isOn ? 'Disarm' : 'Arm')
+    : ['vacuum', 'lawn_mower'].includes(domainOf(entity)) ? (isOn ? 'Pause' : 'Start') // a tap does the same
     : !isBarrier(entity) ? (isOn ? 'Turn off' : 'Turn on')
     : stops(entity) ? 'Stop' // the same as a tap
     : lock ? (isOn ? 'Lock' : 'Unlock')

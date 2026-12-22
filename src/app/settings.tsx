@@ -284,14 +284,28 @@ export default function SettingsScreen() {
 
       {(ready || demo) && creds && <GuestPasses />}
 
+      {Platform.OS === 'ios' && (
+        <Card>
+          <ThemedText type="smallBold">Enjoying Kestrel?</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            A rating on the App Store helps other Home Assistant users find it.
+          </ThemedText>
+          <View style={styles.chips}>
+            <Chip icon="star.fill" label="Rate Kestrel" onPress={() => Linking.openURL(`${APP_STORE}?action=write-review`)} />
+          </View>
+        </Card>
+      )}
+
       {creds && !demo && haCard}
     </Screen>
   );
 }
 
+const APP_STORE = 'https://apps.apple.com/app/id6847658480';
+
 /** Step 1 (People › Add person, with "Allow login") makes the login this asks them to use. */
 const invite = (remote?: string) =>
-  'I set up Kestrel for our home. Get it free on the App Store: https://apps.apple.com/app/id6847658480\n\n' +
+  `I set up Kestrel for our home. Get it free on the App Store: ${APP_STORE}\n\n` +
   'At home on our Wi-Fi, open it, choose our Home Assistant from the list and sign in with the login I made for you.' +
   (remote ? ` Away from home, type this address instead: ${remote}` : '');
 

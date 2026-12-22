@@ -16,6 +16,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { Alert, AppState, Platform } from 'react-native';
 
 import { pickAddress } from '@/pick-address';
+import { noteResult } from '@/review';
 import { reloadWidgets } from '../modules/ha-discovery';
 import { DEMO_CREDS, DEMO_REGISTRY, demoCall, demoEntities, setDemo, useDemo } from '@/demo';
 
@@ -297,8 +298,12 @@ export function HAProvider({ children }: { children: ReactNode }) {
   const call = async (domain: string, service: string, data: object) => {
     if (!conn) return false;
     return callService(conn, domain, service, data).then(
-      () => true,
+      () => {
+        noteResult(true);
+        return true;
+      },
       (e) => {
+        noteResult(false);
         Alert.alert('Command failed', e?.message ?? String(e));
         return false;
       },

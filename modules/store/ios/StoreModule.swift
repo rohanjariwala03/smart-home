@@ -69,6 +69,14 @@ public class StoreModule: Module {
       }
     }.runOnQueue(.main)
 
+    // Apple's rating sheet. iOS decides whether it actually shows (at most 3 times in 365 days) and doesn't say.
+    AsyncFunction("requestReview") { () async in
+      await MainActor.run {
+        let active = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive }
+        if let scene = active as? UIWindowScene { AppStore.requestReview(in: scene) }
+      }
+    }
+
     AsyncFunction("manage") { () async throws in
       guard let scene = await UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene else { return }
       try await AppStore.showManageSubscriptions(in: scene)
