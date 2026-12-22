@@ -18,7 +18,7 @@ export const SELLING = false;
 const mac = (globalThis as { kestrel?: { mas: boolean } }).kestrel;
 export const KEYED = !!mac && !mac.mas;
 export const GUMROAD = 'https://rohanjariwala.gumroad.com/l/kestrel-pro';
-const GUMROAD_PRODUCT_ID = ''; // Gumroad › the product › Content › License key
+const GUMROAD_PRODUCT_ID = 'PgbBg7rL8zmqdXiKIknoWA=='; // Gumroad › Kestrel Pro › Content › License key
 const KEY = 'kestrel-pro-key';
 
 /** Whether this build can sell Pro. Where it can't, Pro's buttons are hidden rather than opening a paywall. */
