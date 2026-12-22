@@ -153,7 +153,7 @@ function KeyPanel({ pro }: { pro: boolean }) {
         <ThemedText style={styles.buyText}>Buy Kestrel Pro, $9.99</ThemedText>
       </Pressable>
       <ThemedText type="small" themeColor="textSecondary" style={styles.fine}>
-        Pay once, no subscription. Gumroad emails you a license key: paste it here.
+        Pay once, no subscription. Gumroad emails you a license key: paste it here, and in Home Assistant › Kestrel push › Configure for guest passes.
       </ThemedText>
       <TextInput
         style={[styles.input, { color: theme.text, borderColor: theme.textSecondary }]}
