@@ -9,11 +9,14 @@ export const PLANS = ['com.rohanjariwala.kestrel.pro.yearly', 'com.rohanjariwala
 /** What's free before Pro: people the cameras recognize. */
 export const FREE_FACES = 3;
 
+// Pro isn't on sale yet (no Paid Apps Agreement), so everyone gets it. Set true to sell it again.
+export const SELLING = false;
+
 type State = { pro: boolean; plans: Plan[]; why?: string };
 
-// ponytail: Pro is iOS-only. Android is a sideloaded APK with no store to bill through, and the Mac app is paid
-// up front, so both get everything. Add Google Play Billing if Kestrel ever ships on the Play Store.
-let state: State = { pro: Platform.OS !== 'ios' || !store, plans: [] };
+// ponytail: Pro is iOS-only. Android is a sideloaded APK with no store to bill through, and the Mac app is free for
+// now, so both get everything. Add Google Play Billing if Kestrel ever ships on the Play Store.
+let state: State = { pro: !SELLING || Platform.OS !== 'ios' || !store, plans: [] };
 const listeners = new Set<() => void>();
 const set = (next: Partial<State>) => {
   state = { ...state, ...next };
@@ -22,12 +25,12 @@ const set = (next: Partial<State>) => {
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
 
 export async function refreshPro() {
-  if (!store) return;
+  if (!store || !SELLING) return;
   const owned = await store.active().catch(() => [] as string[]);
   set({ pro: owned.some((id) => PLANS.includes(id)) });
 }
 
-if (store) {
+if (store && SELLING) {
   void refreshPro();
   store.addListener('change', () => void refreshPro());
   AppState.addEventListener('change', (s) => s === 'active' && void refreshPro());
@@ -44,7 +47,7 @@ export function usePro() {
 }
 
 /** Opens the paywall; `why` is the line on top ("Recognize more than 3 people"). */
-export const showPro = (why = '') => set({ why });
+export const showPro = (why = '') => SELLING && set({ why });
 export const hidePro = () => set({ why: undefined });
 
 /** Buys a plan; true when Pro is now active. */

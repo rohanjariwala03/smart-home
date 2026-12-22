@@ -14,7 +14,7 @@ import { YourDevices } from '@/components/remove-devices';
 import { GuestPasses } from '@/components/guest-passes';
 import { Card, Disclosure, Screen } from '@/components/screen';
 import { park, removeHome, useHomes } from '@/homes';
-import { manage, showPro, usePro } from '@/pro';
+import { manage, SELLING, showPro, usePro } from '@/pro';
 import { store } from '../../modules/store';
 import { ThemedText } from '@/components/themed-text';
 import { WallSetting } from '@/components/wall';
@@ -444,7 +444,7 @@ function HomesSetting() {
 /** Kestrel Pro: what it is and how to get it, or manage it once subscribed. Only on iOS, where it's sold. */
 function ProSetting() {
   const { pro } = usePro();
-  if (Platform.OS !== 'ios') return null;
+  if (Platform.OS !== 'ios' || !SELLING) return null;
   return (
     <Card>
       <ThemedText type="smallBold">Kestrel Pro</ThemedText>
