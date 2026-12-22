@@ -1,6 +1,7 @@
 import { fetch } from 'expo/fetch';
 import { File } from 'expo-file-system';
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { useHA, type Creds } from '@/ha';
 
@@ -48,10 +49,12 @@ export function usePeople() {
 export async function addPhotos(creds: Creds, name: string, uris: string[]) {
   const errors: string[] = [];
   for (const [i, uri] of uris.entries()) {
+    // The Mac app's photo picker gives a data: address; the browser's fetch turns it into the photo's bytes.
+    const web = Platform.OS === 'web' ? await globalThis.fetch(uri).then((p) => p.blob()) : undefined;
     const r = await fetch(`${creds.url}${PEOPLE}/${encodeURIComponent(name)}`, {
       method: 'POST',
-      headers: { ...auth(creds), 'Content-Type': 'image/jpeg' },
-      body: new File(uri),
+      headers: { ...auth(creds), 'Content-Type': web?.type || 'image/jpeg' },
+      body: web ?? new File(uri),
     });
     if (!r.ok) {
       const why = await r.json().then((b: { error?: string }) => b.error, () => undefined);

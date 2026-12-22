@@ -98,8 +98,16 @@ function showMain() {
     webPreferences: prefs,
   });
   openLinksInBrowser(main);
+  // Closing hides the window instead, so Kestrel stays connected and keeps showing alerts (src/push.web.tsx).
+  main.on('close', (e) => {
+    if (quitting) return;
+    e.preventDefault();
+    main.hide();
+  });
   main.loadURL('app://kestrel/');
 }
+let quitting = false;
+app.on('before-quit', () => (quitting = true));
 
 // Menu bar: a small window with Home (favourites, scenes, cameras) that drops down under the icon.
 let tray, pop;

@@ -1,7 +1,8 @@
 import type { HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { Button } from '@/components/text-button';
 import { Chip } from '@/components/chip';
 import { SWATCHES } from '@/components/device-sheet';
 import { Modal } from '@/components/modal';
