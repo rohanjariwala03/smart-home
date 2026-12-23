@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { Modal } from '@/components/modal';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
@@ -28,6 +28,17 @@ export function ProSheet() {
   const theme = useTheme();
   const [chosen, setChosen] = useState(0);
   const [busy, setBusy] = useState(false);
+  // Android's keyboard covers the sheet (it doesn't resize): make room under the key field and scroll to it.
+  const scroll = useRef<ScrollView>(null);
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboard(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   if (why === undefined) return null;
   const plan = plans[chosen];
 
@@ -52,7 +63,11 @@ export function ProSheet() {
             <ThemedText type="linkPrimary">{pro ? 'Done' : 'Not now'}</ThemedText>
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={[styles.body, !!keyboard && { paddingBottom: keyboard }]}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => keyboard && scroll.current?.scrollToEnd()}>
           <SymbolView name="sparkles" size={40} tintColor={GOLD} />
           <ThemedText type="subtitle">{pro ? 'You have Kestrel Pro' : 'Kestrel Pro'}</ThemedText>
           {!!why && !pro && <ThemedText themeColor="textSecondary">{why}</ThemedText>}
