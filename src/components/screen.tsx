@@ -86,7 +86,7 @@ function HubOffline() {
   useEffect(() => {
     if (saved?.url) localNetworkDenied(saved.url).then(setDenied, () => {});
   }, [saved?.url]);
-  const noPort = !!saved?.url && /^http:\/\/[^/:]+\/?$/.test(saved.url); // http://homeassistant.local: HA listens on 8123
+  const noPort = !!saved?.url && /^http:\/\/[^/:]+\/?$/.test(saved.url); // http://homeassistant.local: HA usually listens on 8123 (some installs use 80)
 
   if (denied)
     return (
@@ -113,8 +113,8 @@ function HubOffline() {
       </View>
       {noPort && (
         <ThemedText type="small">
-          The address has no port. Home Assistant usually needs :8123 at the end, e.g. {saved?.url.replace(/\/$/, '')}:8123
-          (Settings › Home Assistant).
+          The address has no port. If Home Assistant uses its usual port, add :8123 at the end, e.g.{' '}
+          {saved?.url.replace(/\/$/, '')}:8123 (Settings › Home Assistant).
         </ThemedText>
       )}
       <ThemedText type="small" themeColor="textSecondary">
