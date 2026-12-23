@@ -1,7 +1,7 @@
 {
   "name": "kestrel-mac",
   "productName": "Kestrel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Kestrel for Mac: the Kestrel app's web build in an Electron window, plus a menu bar popover.",
   "main": "main.cjs",
