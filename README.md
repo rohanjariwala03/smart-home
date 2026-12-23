@@ -1,14 +1,18 @@
 # Kestrel
 
-A native iPhone, iPad, Apple Watch and Apple TV app for [Home Assistant](https://www.home-assistant.io). It talks straight to your Home Assistant over your home network: no account, no analytics, and no cloud service except an optional relay for push alerts.
+A native iPhone, iPad and Apple Watch app for [Home Assistant](https://www.home-assistant.io), with Mac, Windows and Android versions. It talks straight to your Home Assistant over your home network: no account, no analytics, and no cloud service except an optional relay for push alerts.
 
 <p>
   <img src="docs/screenshots/iphone-home.png" alt="Home tab on iPhone" height="420">
   <img src="docs/screenshots/ipad-wall.png" alt="Wall dashboard on iPad in landscape" height="420">
 </p>
 
+<!-- Mac and Windows links name a version: update them with each mac-* / windows-* release. -->
 <a href="https://apps.apple.com/app/id6847658480"><img src="https://img.shields.io/badge/Download_on_the-App_Store-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download on the App Store" height="40"></a>
+<a href="https://github.com/rohanjariwala03/smart-home/releases/download/mac-1.0.0/Kestrel-1.0.0.dmg"><img src="https://img.shields.io/badge/Download_for-Mac-E8B44A?style=for-the-badge&logo=apple&logoColor=2A1A11" alt="Download Kestrel for Mac" height="40"></a>
+<a href="https://github.com/rohanjariwala03/smart-home/releases/download/windows-1.0.0/Kestrel-Setup-1.0.0.exe"><img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Download Kestrel for Windows" height="40"></a>
 <a href="https://github.com/rohanjariwala03/smart-home/releases/latest/download/Kestrel.apk"><img src="https://img.shields.io/badge/Download-Android_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android APK" height="40"></a>
+<a href="https://rohanjariwala.gumroad.com/l/kestrel-pro"><img src="https://img.shields.io/badge/Kestrel_Pro-$9.99_once-2A1A11?style=for-the-badge&logo=gumroad&logoColor=E8B44A" alt="Get Kestrel Pro on Gumroad" height="40"></a>
 
 If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/rohanjariwala03) ☕
 
@@ -33,8 +37,11 @@ Nothing is hard-coded: devices come from Home Assistant by type, so whatever you
 
 ## Get it
 
-- **App Store:** free, for iPhone, iPad, Apple Watch and Apple TV. [Open it on the App Store](https://apps.apple.com/app/id6847658480). You need Home Assistant reachable from your phone and iOS 18 or later.
+- **App Store:** free, for iPhone, iPad and Apple Watch. [Open it on the App Store](https://apps.apple.com/app/id6847658480). You need Home Assistant reachable from your phone and iOS 18 or later.
 - **Android (beta):** [download Kestrel.apk](https://github.com/rohanjariwala03/smart-home/releases/latest/download/Kestrel.apk) and open it on your phone; Android asks you to allow installing apps from your browser the first time. Needs Android 7 or later. It has the tabs, devices, cameras, scenes, schedules and the demo house. Not on Android yet: widgets, Siri, Apple Watch, the Live Activity, finding Home Assistant on the network (type its address), camera talk-back, and Kestrel push alerts (install the Home Assistant app on the phone for alerts). Updates: download the new APK and open it; it installs over the old one and keeps your sign-in.
+- **Mac:** [download Kestrel-1.0.0.dmg](https://github.com/rohanjariwala03/smart-home/releases/download/mac-1.0.0/Kestrel-1.0.0.dmg), open it and drag Kestrel into Applications. Free, signed and notarized by Apple, for Apple silicon and Intel. It lives in the menu bar too, and shows your Kestrel push alerts. It checks for new versions when it opens.
+- **Windows (beta):** [download Kestrel-Setup-1.0.0.exe](https://github.com/rohanjariwala03/smart-home/releases/download/windows-1.0.0/Kestrel-Setup-1.0.0.exe) and run it. Windows 10 or 11. It isn't code-signed yet, so the first time Windows SmartScreen says "Windows protected your PC": choose **More info › Run anyway**. It lives in the tray (by the clock), like the Mac app's menu bar.
+- **Kestrel Pro** ($9.99 once, [Gumroad](https://rohanjariwala.gumroad.com/l/kestrel-pro)): more than one home, the energy bill, accent colours, and guest passes. On Mac, Windows and Android, paste the license key in Settings › Kestrel Pro; for guest passes, also in Home Assistant › Kestrel push › Configure. On iPhone everything is free. Android phones that used Kestrel before Pro came to Android keep it free. With cameras? The [Kestrel + Local Camera Vision bundle](https://rohanjariwala.gumroad.com/l/kestrel-camera-bundle) has both Pro keys for less.
 - **Build it yourself:** the steps below.
 
 ## What you need to build it

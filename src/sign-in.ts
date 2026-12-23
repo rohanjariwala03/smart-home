@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { createConnection, createLongLivedTokenAuth } from 'home-assistant-js-websocket';
 
+import { DEVICE } from '@/constants/theme';
+
 // "Sign in with Home Assistant": Home Assistant's own login page (OAuth, as its apps do), then the short-lived
 // sign-in is swapped for a long-lived token. Everything else (widget, watch, Siri, alerts, live view) keeps using a
 // plain token, and the token shows up in the person's profile, where they can revoke it.
@@ -54,7 +56,7 @@ export async function signIn(url: string): Promise<string | undefined> {
     return await conn.sendMessagePromise<string>({
       type: 'auth/long_lived_access_token',
       // Unique per sign-in, so signing in again on another phone (or again later) never clashes.
-      client_name: `Kestrel app (${Device.deviceName ?? (Platform.OS === 'ios' ? 'iPhone' : Platform.OS === 'web' ? 'Mac' : 'Android')}, ${new Date().toLocaleString()})`,
+      client_name: `Kestrel app (${Device.deviceName ?? (Platform.OS === 'ios' ? 'iPhone' : Platform.OS === 'web' ? DEVICE : 'Android')}, ${new Date().toLocaleString()})`,
       lifespan: 3650,
     });
   } finally {

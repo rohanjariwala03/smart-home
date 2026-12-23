@@ -70,7 +70,8 @@ ipcMain.handle('sign-in', (e, page, redirect) =>
   }),
 );
 
-// ---- Windows ----
+// ---- Windows (the same shell runs on Windows: a normal title bar, and the tray instead of the menu bar) ----
+const WIN = process.platform === 'win32';
 const ICON = path.join(__dirname, 'icon.png');
 const prefs = {
   preload: path.join(__dirname, 'preload.cjs'),
@@ -94,8 +95,7 @@ function showMain() {
     height: 800,
     minWidth: 420,
     minHeight: 560,
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 16, y: 18 },
+    ...(WIN ? { icon: ICON, autoHideMenuBar: true } : { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 18 } }),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0F1114' : '#F2F2F7',
     webPreferences: prefs,
   });
@@ -135,7 +135,9 @@ function togglePopover() {
   const b = tray.getBounds();
   const area = screen.getDisplayNearestPoint({ x: b.x, y: b.y }).workArea;
   const x = Math.min(Math.max(Math.round(b.x + b.width / 2 - 240), area.x + 8), area.x + area.width - 488);
-  pop.setPosition(x, area.y + 4);
+  // Under the Mac menu bar; above the Windows taskbar (usually at the bottom).
+  const below = b.y < area.y + area.height / 2;
+  pop.setPosition(x, below ? area.y + 4 : area.y + area.height - 684);
   pop.show();
 }
 
@@ -148,8 +150,11 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(real).toString());
   });
 
-  const img = nativeImage.createFromPath(path.join(__dirname, 'trayTemplate.png'));
-  img.setTemplateImage(true);
+  // The Mac menu bar draws a black template icon in its own colour; the Windows tray shows the app icon.
+  const img = WIN
+    ? nativeImage.createFromPath(ICON).resize({ width: 32, height: 32 })
+    : nativeImage.createFromPath(path.join(__dirname, 'trayTemplate.png'));
+  if (!WIN) img.setTemplateImage(true);
   tray = new Tray(img);
   tray.setToolTip('Kestrel');
   tray.on('click', togglePopover);
@@ -168,17 +173,23 @@ app.whenReady().then(() => {
   if (!process.mas && app.isPackaged) void checkForUpdate();
 });
 
-// The website build has no App Store to update it: once a launch, offer the newest mac-* GitHub release.
+// One Kestrel at a time: opening it again shows the window that's already running.
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => app.isReady() && showMain());
+if (WIN) app.setAppUserModelId('com.rohanjariwala.kestrel.windows'); // Windows shows notifications only with this
+
+// The website build has no App Store to update it: once a launch, offer the newest mac-* (or windows-*) GitHub release.
 async function checkForUpdate() {
+  const tag = WIN ? 'windows-' : 'mac-';
   try {
     const res = await net.fetch('https://api.github.com/repos/rohanjariwala03/smart-home/releases?per_page=30');
-    const latest = (await res.json()).find((r) => r.tag_name?.startsWith('mac-') && !r.draft && !r.prerelease);
-    const v = latest?.tag_name.slice(4);
+    const latest = (await res.json()).find((r) => r.tag_name?.startsWith(tag) && !r.draft && !r.prerelease);
+    const v = latest?.tag_name.slice(tag.length);
     const newer = v && v.localeCompare(app.getVersion(), undefined, { numeric: true }) > 0;
     if (!newer) return;
     const { response } = await dialog.showMessageBox({
       message: `Kestrel ${v} is out`,
-      detail: `You have ${app.getVersion()}. Download the new version, then drag it into Applications to replace this one.`,
+      detail: `You have ${app.getVersion()}. ${WIN ? 'Download the new installer and run it.' : 'Download the new version, then drag it into Applications to replace this one.'}`,
       buttons: ['Download', 'Later'],
       defaultId: 0,
     });
