@@ -1,4 +1,4 @@
-import { getServices, type Connection, type HassEntities } from 'home-assistant-js-websocket';
+import { getServices, type Connection, type HassEntities, type HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
 
 import { byDomain, parentDevices, players, useHA, type Creds, type Device } from '@/ha';
@@ -682,6 +682,19 @@ const MAIN = ['light', 'switch', 'fan', 'vacuum', 'lawn_mower', 'camera', 'alarm
 
 export const binaries = (entities: HassEntities, cls: string) =>
   byDomain(entities, 'binary_sensor').filter((e) => e.attributes.device_class === cls);
+
+/** Every battery: low/OK binary sensors and percentage sensors. */
+export const batteries = (entities: HassEntities) => [
+  ...binaries(entities, 'battery'),
+  ...byDomain(entities, 'sensor').filter((e) => e.attributes.device_class === 'battery'),
+];
+
+/** A battery binary sensor that's on, or a percentage under 20. */
+export function isLow(e: HassEntity) {
+  if (e.entity_id.startsWith('binary_sensor.')) return e.state === 'on';
+  const n = Number(e.state);
+  return Number.isFinite(n) && n < 20;
+}
 
 /**
  * Devices that count for health, one entity per thing you own: not Blink's motion switches or live-view twins, not

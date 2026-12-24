@@ -50,13 +50,16 @@ export function RoomSection({ room, title = room, devices, reading, pinnable, on
   const [folded, setFolded] = useSaved<string[]>('folded-rooms', []);
   const open = !folded.includes(room);
   const on = devices.filter(active).length;
+  // A room with a light on glows warm, so lit rooms stand out as you scroll.
+  const lit = devices.some((e) => e.entity_id.startsWith('light.') && e.state === 'on');
   const summary = [
     on ? `${on} on` : 'All off',
     reading?.temperature !== undefined ? degrees(reading.temperature) : '',
   ].filter(Boolean).join(' · ');
   return (
     <View style={styles.section} onLayout={onLayout && ((e) => onLayout(e.nativeEvent.layout.y))}>
-      <View style={[styles.header, { backgroundColor: theme.backgroundElement }]}>
+      <View style={[styles.header, { backgroundColor: theme.backgroundElement, boxShadow: theme.shadow }, lit && styles.lit]}>
+        {lit && <View pointerEvents="none" style={styles.glow} />}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${title}, ${summary}${reading?.occupied ? ', someone is there' : ''}`}
@@ -100,7 +103,9 @@ export function RoomSection({ room, title = room, devices, reading, pinnable, on
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { gap: Spacing.two },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingRight: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingRight: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
+  lit: { borderColor: 'rgba(232,180,74,0.35)' },
+  glow: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(232,180,74,0.09)' },
   fold: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 12 },
   icon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 4 },

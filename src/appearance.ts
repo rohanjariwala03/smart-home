@@ -38,6 +38,7 @@ export function useLook() {
 export const ACCENTS = {
   default: '',
   gold: '#E8B44A',
+  copper: '#D08A5C',
   blue: '#0A84FF',
   green: '#30D158',
   teal: '#40C8E0',

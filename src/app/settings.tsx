@@ -1,5 +1,5 @@
 import type { Connection } from 'home-assistant-js-websocket';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Linking, Platform, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import { findHomeAssistant, localNetworkDenied, type FoundHA } from '../../modules/ha-discovery';
@@ -51,6 +51,7 @@ export default function SettingsScreen() {
   };
   useEffect(() => void look(), []);
   const [sheet, setSheet] = useState<SheetStart>();
+  const [query, setQuery] = useState('');
   const input = [styles.input, { color: theme.text, borderColor: theme.textSecondary }];
 
   const trimmedUrl = url.trim().replace(/\/+$/, '');
@@ -214,6 +215,18 @@ export default function SettingsScreen() {
 
   return (
     <Screen title="Settings" readable>
+      <TextInput
+        style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search settings"
+        placeholderTextColor={theme.textSecondary}
+        clearButtonMode="while-editing"
+        autoCorrect={false}
+        accessibilityLabel="Search settings"
+      />
+      <Query.Provider value={query.trim().toLowerCase()}>
+      <NoMatch query={query} />
       {demo && (
         <Card>
           <ThemedText type="smallBold">You&apos;re in the demo house</ThemedText>
@@ -225,83 +238,148 @@ export default function SettingsScreen() {
           </View>
         </Card>
       )}
-      {(!creds || demo) && haCard}
-      <Card>
-        <ThemedText type="smallBold">Devices</ThemedText>
-        <DiscoveredList onSetUp={(flowId) => setSheet({ flowId })} />
-        <View style={styles.chips}>
-          <Chip icon="plus" label="Add by brand" disabled={!ready} onPress={() => setSheet('brand')} />
-          <Chip icon="qrcode" label="Matter pairing code" disabled={!ready} onPress={() => setSheet('matter')} />
-        </View>
-        <YourDevices />
-      </Card>
+      {(!creds || demo) && <Find words={WORDS.ha}>{haCard}</Find>}
+      <Find words={WORDS.devices}>
+        <Card>
+          <ThemedText type="smallBold">Devices</ThemedText>
+          <DiscoveredList onSetUp={(flowId) => setSheet({ flowId })} />
+          <View style={styles.chips}>
+            <Chip icon="plus" label="Add by brand" disabled={!ready} onPress={() => setSheet('brand')} />
+            <Chip icon="qrcode" label="Matter pairing code" disabled={!ready} onPress={() => setSheet('matter')} />
+          </View>
+          <YourDevices />
+        </Card>
+      </Find>
       {sheet && <AddDeviceSheet start={sheet} onClose={() => setSheet(undefined)} />}
 
-      <AnnounceSettings />
+      <Find words={WORDS.announce}>
+        <AnnounceSettings />
+      </Find>
 
-      <WallSetting />
+      <Find words={WORDS.wall}>
+        <WallSetting />
+      </Find>
 
-      {!demo && <HomesSetting />}
+      {!demo && (
+        <Find words={WORDS.homes}>
+          <HomesSetting />
+        </Find>
+      )}
 
-      <ProSetting />
+      <Find words={WORDS.pro}>
+        <ProSetting />
+      </Find>
 
-      <AppearanceSetting />
+      <Find words={WORDS.theme}>
+        <AppearanceSetting />
+      </Find>
 
-      <ThemeSetting />
-      <CameraRefreshSetting />
+      <Find words={WORDS.accent}>
+        <ThemeSetting />
+      </Find>
+      <Find words={WORDS.cameras}>
+        <CameraRefreshSetting />
+      </Find>
 
       {ready && Platform.OS === 'ios' && (
-        <Card>
-          <ThemedText type="smallBold">Apple TV</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Kestrel for Apple TV shows the time, weather, today&apos;s calendar, cameras, scenes and devices on the TV.
-            To connect it, make a token here and choose Copy, then on the TV select the token field and paste it with the
-            keyboard that pops up on this iPhone.
-          </ThemedText>
-          <View style={styles.chips}>
-            <Chip
-              icon="appletv"
-              label="Copy a token for Apple TV"
-              onPress={() => conn && void tokenForTV(conn)}
-            />
-          </View>
-        </Card>
+        <Find words={WORDS.appleTV}>
+          <Card>
+            <ThemedText type="smallBold">Apple TV</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Kestrel for Apple TV shows the time, weather, today&apos;s calendar, cameras, scenes and devices on the TV.
+              To connect it, make a token here and choose Copy, then on the TV select the token field and paste it with the
+              keyboard that pops up on this iPhone.
+            </ThemedText>
+            <View style={styles.chips}>
+              <Chip
+                icon="appletv"
+                label="Copy a token for Apple TV"
+                onPress={() => conn && void tokenForTV(conn)}
+              />
+            </View>
+          </Card>
+        </Find>
       )}
 
       {ready && creds && (
-        <Card>
-          <ThemedText type="smallBold">Invite family</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Everyone at home can use Kestrel on their own phone, with their own Home Assistant login: no dashboard to
-            build and no shared password.
-          </ThemedText>
-          <View style={styles.chips}>
-            <Chip icon="1.circle" label="Add them in Home Assistant" onPress={() => Linking.openURL(`${creds.url}/config/person`)} />
-            <Chip icon="2.circle" label="Send the invite" onPress={() => void Share.share({ message: invite(saved?.remote) })} />
-          </View>
-        </Card>
+        <Find words={WORDS.family}>
+          <Card>
+            <ThemedText type="smallBold">Invite family</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Everyone at home can use Kestrel on their own phone, with their own Home Assistant login: no dashboard to
+              build and no shared password.
+            </ThemedText>
+            <View style={styles.chips}>
+              <Chip icon="1.circle" label="Add them in Home Assistant" onPress={() => Linking.openURL(`${creds.url}/config/person`)} />
+              <Chip icon="2.circle" label="Send the invite" onPress={() => void Share.share({ message: invite(saved?.remote) })} />
+            </View>
+          </Card>
+        </Find>
       )}
 
-      {(ready || demo) && creds && <GuestPasses />}
+      {(ready || demo) && creds && (
+        <Find words={WORDS.guests}>
+          <GuestPasses />
+        </Find>
+      )}
 
       {Platform.OS === 'ios' && (
-        <Card>
-          <ThemedText type="smallBold">Enjoying Kestrel?</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            A rating on the App Store helps other Home Assistant users find it.
-          </ThemedText>
-          <View style={styles.chips}>
-            <Chip icon="star.fill" label="Rate Kestrel" onPress={() => Linking.openURL(`${APP_STORE}?action=write-review`)} />
-          </View>
-        </Card>
+        <Find words={WORDS.rating}>
+          <Card>
+            <ThemedText type="smallBold">Enjoying Kestrel?</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              A rating on the App Store helps other Home Assistant users find it.
+            </ThemedText>
+            <View style={styles.chips}>
+              <Chip icon="star.fill" label="Rate Kestrel" onPress={() => Linking.openURL(`${APP_STORE}?action=write-review`)} />
+            </View>
+          </Card>
+        </Find>
       )}
 
-      {creds && !demo && haCard}
+      {creds && !demo && <Find words={WORDS.ha}>{haCard}</Find>}
+      </Query.Provider>
     </Screen>
   );
 }
 
 const APP_STORE = 'https://apps.apple.com/app/id6847658480';
+
+const WORDS = {
+  ha: 'home assistant address url sign in out login token remote away govee connection server',
+  devices: 'devices add new discovered found matter pairing code brand remove zigbee',
+  announce: 'announce speakers voice say alexa echo google doorbell',
+  wall: 'wall dashboard ipad tablet clock screen saver kiosk',
+  homes: 'homes houses cottage second home switch add',
+  pro: 'kestrel pro key unlock buy upgrade license',
+  accent: 'accent colour color theme app icon copper gold',
+  theme: 'appearance light dark system mode theme',
+  cameras: 'camera pictures refresh snapshots home',
+  appleTV: 'apple tv token television',
+  family: 'invite family people users share login person',
+  guests: 'guest passes visitors babysitter temporary access link',
+  rating: 'rate review app store enjoying feedback',
+};
+
+// Settings search: each section lists the words it answers to, and hides when a word of the query isn't among them.
+const Query = createContext('');
+const matches = (query: string, words: string) => query.split(/\s+/).every((q) => words.includes(q));
+
+function Find({ words, children }: { words: string; children: ReactNode }) {
+  const query = useContext(Query);
+  return !query || matches(query, words) ? children : null;
+}
+
+function NoMatch({ query }: { query: string }) {
+  const q = query.trim().toLowerCase();
+  // When no section matches, say so instead of showing an empty screen.
+  if (!q || Object.values(WORDS).some((w) => matches(q, w))) return null;
+  return (
+    <ThemedText type="small" themeColor="textSecondary">
+      No settings match “{query.trim()}”.
+    </ThemedText>
+  );
+}
 
 /** Step 1 (People › Add person, with "Allow login") makes the login this asks them to use. */
 const invite = (remote?: string) =>
@@ -330,6 +408,7 @@ async function tokenForTV(conn: Connection) {
 
 const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 10, padding: Spacing.two, fontSize: 16 },
+  search: { borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: 10, fontSize: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });
 

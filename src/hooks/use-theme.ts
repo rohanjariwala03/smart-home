@@ -4,7 +4,7 @@
  */
 
 import { ACCENTS, useAccent } from '@/appearance';
-import { Colors } from '@/constants/theme';
+import { Colors, SOFT_SHADOW } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function useTheme() {
@@ -13,5 +13,5 @@ export function useTheme() {
   const accent: string = ACCENTS[useAccent()];
 
   // tint is Kestrel gold unless a Pro accent colour is chosen.
-  return { ...Colors[theme], accent, tint: accent || Colors[theme].tint };
+  return { ...Colors[theme], accent, tint: accent || Colors[theme].tint, shadow: theme === 'light' ? SOFT_SHADOW : undefined };
 }

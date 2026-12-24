@@ -407,7 +407,7 @@ export function Tile({ entity, width, onSettings }: { entity: HassEntity; width:
       onLongPress={hold}
       accessibilityActions={[{ name: 'longpress', label: 'More options' }]}
       onAccessibilityAction={menu}
-      style={({ pressed }) => [styles.tile, { width, backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.tile, { width, backgroundColor: theme.backgroundElement, boxShadow: theme.shadow }, pressed && styles.pressed]}>
       <Animated.View pointerEvents="none" style={[styles.fill, { backgroundColor: `rgba(${r},${g},${b},0.16)` }, fillStyle]} />
       <Pressable
         disabled={off}

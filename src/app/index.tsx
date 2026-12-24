@@ -10,7 +10,9 @@ import { DeviceSheet } from '@/components/device-sheet';
 import { roomOf, RoomSection } from '@/components/room-section';
 import { Sky } from '@/components/sky';
 import { FavouritesSheet } from '@/components/favourites-sheet';
+import { Glance } from '@/components/glance';
 import { HalloweenCard, halloweenSeason } from '@/components/halloween';
+import { Notices, PeopleCard, SecurityCard } from '@/components/home-cards';
 import { ListCard } from '@/components/lists';
 import { RightNow } from '@/components/right-now';
 import { Card, Screen } from '@/components/screen';
@@ -28,6 +30,9 @@ import { runScene } from '@/scenes';
 // Screenshots: `xcrun simctl launch <device> <bundle id> -KestrelDemo YES -KestrelOpen /devices` opens that screen
 // without tapping (simctl openurl now asks "Open in Kestrel?" first). Launch arguments aren't saved.
 const launchPath = Platform.OS === 'ios' ? (Settings.get('KestrelOpen') as string | undefined) : undefined;
+
+// A scene that ran in the last few hours is "the mode the house is in".
+const recent = (ms: number) => Date.now() - ms < 6 * 3600e3;
 
 export default function Home() {
   const navReady = !!useRootNavigationState()?.key;
@@ -55,6 +60,10 @@ function HomeScreen() {
   const shown = camerasOf(entities, registry);
   const cameras = pinned.filter((e) => shown.includes(e)).map((e) => e.entity_id);
   const scenes = pinned.filter((e) => ['scene', 'script'].includes(domainOf(e)));
+  // The scene run last (a scene's state is when it last ran; a script keeps last_triggered), if that was today-ish.
+  const ran = (e: HassEntity) => Date.parse(domainOf(e) === 'script' ? e.attributes.last_triggered : e.state) || 0;
+  const latest = scenes.reduce<HassEntity | undefined>((a, b) => (!a || ran(b) > ran(a) ? b : a), undefined);
+  const current = latest && recent(ran(latest)) ? latest.entity_id : undefined;
   const lists = pinned.filter((e) => domainOf(e) === 'todo');
   const thermostat = byDomain(entities, 'climate')[0];
   const devices = pinned.filter((e) => !isCamera(e) && !scenes.includes(e) && !lists.includes(e) && e !== thermostat);
@@ -71,10 +80,20 @@ function HomeScreen() {
       title={hello}
       subtitle={loading ? undefined : on ? `${on} ${on === 1 ? 'device' : 'devices'} on` : 'Everything is off'}
       action={<Chip icon="star" label="Edit" onPress={() => setEditing(true)} />}>
+      <Glance />
+      <Notices />
       {thermostat && <ThermostatCard entity={thermostat} onPress={() => setDetail(thermostat.entity_id)} />}
       <WeatherCard />
       {halloweenSeason() && <HalloweenCard />}
       <RightNow skip={favourites} />
+      <View style={styles.pair}>
+        <View style={styles.half}>
+          <SecurityCard />
+        </View>
+        <View style={styles.half}>
+          <PeopleCard />
+        </View>
+      </View>
 
       {favourites && pinned.length === 0 && rooms.length === 0 && !loading && (
         <Card>
@@ -99,6 +118,7 @@ function HomeScreen() {
               key={s.entity_id}
               icon={ICONS[domainOf(s)]}
               label={name(s)}
+              selected={s.entity_id === current}
               onPress={() => runScene(conn, call, s.entity_id).catch((e) => Alert.alert('Scene failed', e?.message ?? String(e)))}
             />
           ))}
@@ -143,5 +163,8 @@ function HomeScreen() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chips: { gap: Spacing.two },
+  // Security and People side by side when there's room (iPad, Mac), stacked on a phone.
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  half: { flexGrow: 1, flexBasis: 320 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
 });

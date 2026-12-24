@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import {
+  batteries,
   binaries,
+  isLow,
   blinkPoll,
   blinkSignedOut,
   SIGN_IN_AGAIN,
@@ -38,11 +40,8 @@ export default function StatusScreen() {
   const offline = mainEntities(entities, devices).filter((e) => e.state === 'unavailable');
   const offlineNames = [...new Set(offline.map((e) => deviceName(devices[e.entity_id]) ?? name(e)))];
   const connections = binaries(entities, 'connectivity');
-  const batteries = [
-    ...binaries(entities, 'battery'),
-    ...byDomain(entities, 'sensor').filter((e) => e.attributes.device_class === 'battery'),
-  ];
-  const low = batteries.filter(isLow);
+  const cells = batteries(entities);
+  const low = cells.filter(isLow);
   const updates = byDomain(entities, 'update').filter((e) => e.state === 'on');
   // Blink snapshot cameras; an offline one has lost its attributes but still belongs here, as Offline.
   const cameras = byDomain(entities, 'camera').filter(
@@ -91,7 +90,7 @@ export default function StatusScreen() {
         ) : (
           <Row icon="checkmark.circle" label="All devices online" tone="ok" />
         )}
-        {batteries.map((e) => (
+        {cells.map((e) => (
           <Row
             key={e.entity_id}
             icon={isLow(e) ? 'battery.25percent' : 'battery.100percent'}
@@ -191,12 +190,6 @@ const when = (seconds: number) => {
   const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? time : `Yesterday ${time}`;
 };
-
-function isLow(e: HassEntity) {
-  if (e.entity_id.startsWith('binary_sensor.')) return e.state === 'on';
-  const n = Number(e.state);
-  return Number.isFinite(n) && n < 20;
-}
 
 function batteryText(e?: HassEntity) {
   if (!e || unavailable(e)) return 'Unknown';
