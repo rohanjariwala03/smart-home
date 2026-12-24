@@ -56,6 +56,13 @@ const day = (offset: number) => {
   const d = new Date(Date.now() + offset * 86_400_000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+// Local "YYYY-MM-DD HH:MM:SS", as a calendar entity's start_time.
+const local = (d: Date) => `${day((d.getTime() - Date.now()) / 86_400_000)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`;
+const inHours = (h: number) => {
+  const d = new Date(Date.now() + h * 3600e3);
+  d.setMinutes(d.getMinutes() < 30 ? 0 : 30);
+  return d;
+};
 const todo = (list: string, items: [summary: string, done?: boolean, due?: string][]): TodoItem[] =>
   items.map(([summary, done, due], i) => ({ uid: `${list}-${i}`, summary, status: done ? 'completed' : 'needs_action', due }));
 const SHOPPING = todo('shopping', [['Milk'], ['Eggs'], ['Coffee beans'], ['Bananas'], ['Dish soap'], ['Bread', true]]);
@@ -93,10 +100,16 @@ const SPECS: Spec[] = [
   ['binary_sensor.kitchen_window', 'on', 'Kitchen', { friendly_name: 'Kitchen Window', device_class: 'window' }],
   ['sensor.front_door_lock_battery', '14', 'Front Door', { friendly_name: 'Front Door Lock Battery', device_class: 'battery', unit_of_measurement: '%', state_class: 'measurement' }],
   ['sensor.home_power', '640', null, { friendly_name: 'Home Power', device_class: 'power', unit_of_measurement: 'W', state_class: 'measurement' }],
-  ['person.alex', 'home', null, { friendly_name: 'Alex' }],
-  ['person.sam', 'not_home', null, { friendly_name: 'Sam' }],
+  ['person.alex', 'home', null, { friendly_name: 'Alex', device_trackers: ['device_tracker.alex_phone'] }],
+  ['person.sam', 'Work', null, { friendly_name: 'Sam', device_trackers: ['device_tracker.sam_phone'] }],
+  ['device_tracker.alex_phone', 'home', null, { friendly_name: 'Alex’s Phone', source_type: 'gps' }],
+  ['device_tracker.sam_phone', 'Work', null, { friendly_name: 'Sam’s Phone', source_type: 'gps' }],
+  ['sensor.alex_phone_battery', '78', null, { friendly_name: 'Alex’s Phone Battery', device_class: 'battery', unit_of_measurement: '%' }],
+  ['sensor.sam_phone_battery', '34', null, { friendly_name: 'Sam’s Phone Battery', device_class: 'battery', unit_of_measurement: '%' }],
+  ['calendar.family', 'off', null, { friendly_name: 'Family', message: 'Football practice', start_time: local(inHours(3)), end_time: local(inHours(4.5)), all_day: false }],
+  ['calendar.bins', 'off', null, { friendly_name: 'Bins', message: 'Recycling', start_time: `${day(1)} 00:00:00`, end_time: `${day(2)} 00:00:00`, all_day: true }],
   ['scene.movie_night', '', null, { friendly_name: 'Movie Night' }],
-  ['scene.good_morning', '', null, { friendly_name: 'Good Morning' }],
+  ['scene.good_morning', new Date(Date.now() - 50 * 60e3).toISOString(), null, { friendly_name: 'Good Morning' }],
   ['scene.bedtime', '', null, { friendly_name: 'Bedtime' }],
   // A camera from any other integration (Frigate, UniFi, Reolink…): no snapshot_of, live view through Home Assistant.
   ['sensor.front_door_last_detection', 'Person', null, { friendly_name: 'Front Door Last detection', created_at: new Date(Date.now() - 2 * 60e3).toISOString() }],
@@ -151,12 +164,18 @@ export function demoEntities(): HassEntities {
   return Object.fromEntries(SPECS.map(([id, state, , attrs]) => [id, entity(id, state, attrs, now)]));
 }
 
+// Entities that share a device, as a phone's tracker and its battery sensor do.
+const SAME_DEVICE: Record<string, string> = {
+  'sensor.alex_phone_battery': 'device_tracker.alex_phone',
+  'sensor.sam_phone_battery': 'device_tracker.sam_phone',
+};
+
 export const DEMO_REGISTRY: { areas: Record<string, string>; devices: Record<string, Device> } = {
   areas: Object.fromEntries(SPECS.flatMap(([id, , room]) => (room ? [[id, room]] : []))),
   devices: Object.fromEntries(
     SPECS.map(([id, , room, attrs]) => [
       id,
-      { id: `demo-${id}`, area_id: room, name: String(attrs.friendly_name), name_by_user: null, manufacturer: 'Demo', model: null },
+      { id: `demo-${SAME_DEVICE[id] ?? id}`, area_id: room, name: String(attrs.friendly_name), name_by_user: null, manufacturer: 'Demo', model: null },
     ]),
   ),
 };

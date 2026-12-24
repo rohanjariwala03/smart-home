@@ -10,6 +10,22 @@ import { useTheme } from '@/hooks/use-theme';
 
 type Fact = { key: string; icon: SFSymbol; tint: string; label: string; open?: '/status' | '/devices' };
 
+// A calendar that's really a bin/collection schedule (Waste Collection Schedule, or one the family named so).
+const BINS = /\b(bins?|waste|garbage|trash|recycl\w*|rubbish|compost|refuse)\b/i;
+
+/** A calendar's current or next event ("2026-12-24 18:00:00", local), as a short label when it's today or tomorrow. */
+function when(e: { attributes: Record<string, any> }, now = new Date()) {
+  const start = e.attributes.start_time ? new Date(String(e.attributes.start_time).replace(' ', 'T')) : undefined;
+  if (!start || Number.isNaN(+start) || !e.attributes.message) return;
+  const end = e.attributes.end_time ? new Date(String(e.attributes.end_time).replace(' ', 'T')) : start;
+  if (end < now) return;
+  const days = Math.round((new Date(start).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
+  if (days > 1) return;
+  const day = days <= 0 ? (start <= now ? 'Now' : 'Today') : 'Tomorrow';
+  const time = e.attributes.all_day ? '' : start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return { start: +start, day, time, what: String(e.attributes.message) };
+}
+
 const GREEN = '#30D158';
 const AMBER = '#FF9F0A';
 const RED = '#FF453A';
@@ -29,6 +45,24 @@ export function Glance() {
     const label = !home.length ? 'Nobody home' : home.length === people.length && people.length > 1 ? 'Everyone home' : home.length === 1 ? `${name(home[0])} home` : `${home.length} home`;
     facts.push({ key: 'people', icon: 'person.fill', tint: home.length ? GREEN : theme.textSecondary, label });
   }
+
+  const events = byDomain(entities, 'calendar').filter((e) => !unavailable(e));
+  const bins = events
+    .filter((e) => BINS.test(name(e)) || BINS.test(String(e.attributes.message ?? '')))
+    .flatMap((e) => when(e) ?? [])
+    .sort((a, b) => a.start - b.start)[0];
+  if (bins) facts.push({ key: 'bins', icon: 'trash.fill', tint: '#30D158', label: `Bins ${bins.day.toLowerCase()}: ${bins.what}` });
+  const next = events
+    .filter((e) => !BINS.test(name(e)) && !BINS.test(String(e.attributes.message ?? '')))
+    .flatMap((e) => when(e) ?? [])
+    .sort((a, b) => a.start - b.start)[0];
+  if (next)
+    facts.push({
+      key: 'event',
+      icon: 'calendar',
+      tint: '#0A84FF',
+      label: `${next.day === 'Today' && next.time ? next.time : [next.day, next.time].filter(Boolean).join(' ')} · ${next.what}`,
+    });
 
   const power = byDomain(entities, 'sensor').filter(
     (e) => e.attributes.device_class === 'power' && (e.attributes.unit_of_measurement ?? 'W') === 'W' && !unavailable(e),

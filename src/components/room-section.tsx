@@ -58,7 +58,7 @@ export function RoomSection({ room, title = room, devices, reading, pinnable, on
   ].filter(Boolean).join(' · ');
   return (
     <View style={styles.section} onLayout={onLayout && ((e) => onLayout(e.nativeEvent.layout.y))}>
-      <View style={[styles.header, { backgroundColor: theme.backgroundElement }, lit && styles.lit]}>
+      <View style={[styles.header, { backgroundColor: theme.backgroundElement, boxShadow: theme.shadow }, lit && styles.lit]}>
         {lit && <View pointerEvents="none" style={styles.glow} />}
         <Pressable
           accessibilityRole="button"

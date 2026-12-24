@@ -129,7 +129,7 @@ function HubOffline() {
 export function Card({ children, dim }: { children: ReactNode; dim?: boolean }) {
   const theme = useTheme();
   return (
-    <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.backgroundSelected }, dim && styles.dim]}>
+    <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.backgroundSelected, boxShadow: theme.shadow }, dim && styles.dim]}>
       {children}
     </ThemedView>
   );

@@ -10,9 +10,10 @@ import { Platform } from 'react-native';
 export const Colors = {
   light: {
     text: '#000000',
-    background: '#F2F2F7',
+    // Warm off-white, so white cards (with a soft shadow, see SOFT_SHADOW) sit on it gently.
+    background: '#F4F2EE',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E9E9EE',
+    backgroundSelected: '#ECE9E3',
     textSecondary: '#6C6C70',
     tint: '#B47A0A', // Kestrel gold, darker so it reads on white
   },
@@ -25,6 +26,9 @@ export const Colors = {
     tint: '#E8B44A', // Kestrel gold, from the app icon
   },
 } as const;
+
+/** Light theme only: cards and tiles float a little instead of sitting flat. Dark relies on its hairline edges. */
+export const SOFT_SHADOW = '0px 2px 10px rgba(70, 50, 20, 0.07)';
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
