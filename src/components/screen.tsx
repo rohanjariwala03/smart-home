@@ -127,8 +127,9 @@ function HubOffline() {
 }
 
 export function Card({ children, dim }: { children: ReactNode; dim?: boolean }) {
+  const theme = useTheme();
   return (
-    <ThemedView type="backgroundElement" style={[styles.card, dim && styles.dim]}>
+    <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.backgroundSelected }, dim && styles.dim]}>
       {children}
     </ThemedView>
   );
@@ -176,7 +177,8 @@ const styles = StyleSheet.create({
   belowTabs: { paddingTop: 64 }, // Mac app: the tab bar sits on top of the page, beside the window's traffic lights
   readable: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   banner: { padding: Spacing.three, borderRadius: 12 },
-  card: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two },
+  // A hairline edge lifts cards off the background, in light and dark.
+  card: { padding: Spacing.three, borderRadius: 14, gap: Spacing.two, borderWidth: StyleSheet.hairlineWidth },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   dim: { opacity: 0.45 },
 });

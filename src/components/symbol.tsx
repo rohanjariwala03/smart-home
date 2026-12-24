@@ -44,6 +44,7 @@ export const MATERIAL: Record<string, AndroidSymbol> = {
   circle: 'circle',
   clock: 'schedule',
   cloud: 'cloud',
+  'bolt.fill': 'bolt',
   'cloud.bolt.fill': 'thunderstorm',
   'cloud.bolt.rain.fill': 'thunderstorm',
   'cloud.fill': 'cloud',

@@ -10,6 +10,7 @@ import { DeviceSheet } from '@/components/device-sheet';
 import { roomOf, RoomSection } from '@/components/room-section';
 import { Sky } from '@/components/sky';
 import { FavouritesSheet } from '@/components/favourites-sheet';
+import { Glance } from '@/components/glance';
 import { HalloweenCard, halloweenSeason } from '@/components/halloween';
 import { ListCard } from '@/components/lists';
 import { RightNow } from '@/components/right-now';
@@ -71,6 +72,7 @@ function HomeScreen() {
       title={hello}
       subtitle={loading ? undefined : on ? `${on} ${on === 1 ? 'device' : 'devices'} on` : 'Everything is off'}
       action={<Chip icon="star" label="Edit" onPress={() => setEditing(true)} />}>
+      <Glance />
       {thermostat && <ThermostatCard entity={thermostat} onPress={() => setDetail(thermostat.entity_id)} />}
       <WeatherCard />
       {halloweenSeason() && <HalloweenCard />}
