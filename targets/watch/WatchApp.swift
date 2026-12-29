@@ -1,4 +1,6 @@
 import SwiftUI
+import WatchKit
+import WidgetKit
 
 // Apple Watch app: camera snapshots (doorbell first), lights and switches, scenes. Talks to Home Assistant's
 // REST API directly with the URL + token the iPhone app hands over (_shared/WatchSync.swift).
@@ -61,6 +63,29 @@ enum WDemo {
   ].sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
 }
 
+/// The scene the watch face complication runs with one tap, kept in the keychain group the complication reads.
+struct OneTap: Codable, Equatable {
+  let id: String
+  let name: String
+
+  private static let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: "one-tap-scene"]
+
+  static func load() -> OneTap? {
+    var out: CFTypeRef?
+    let query = base.merging([kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]) { $1 }
+    guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+    return try? JSONDecoder().decode(OneTap.self, from: data)
+  }
+
+  static func save(_ scene: OneTap?) {
+    SecItemDelete(base as CFDictionary)
+    if let scene, let data = try? JSONEncoder().encode(scene) {
+      SecItemAdd(base.merging([kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]) { $1 } as CFDictionary, nil)
+    }
+    WidgetCenter.shared.reloadAllTimelines()
+  }
+}
+
 @MainActor
 final class Home: ObservableObject {
   @Published var creds = Keychain.load()
@@ -68,6 +93,32 @@ final class Home: ObservableObject {
   @Published var states: [WState] = []
   @Published var error: String?
   @Published var loading = false
+  @Published var oneTap = OneTap.load()
+  /// What the last one-tap run did, shown for a moment: "Movie Night" or an error.
+  @Published var ran: (ok: Bool, text: String)?
+
+  func pin(_ scene: WState) {
+    let next = oneTap?.id == scene.entity_id ? nil : OneTap(id: scene.entity_id, name: scene.name)
+    OneTap.save(next)
+    oneTap = next
+  }
+
+  /// The complication's tap: run the pinned scene now, with a tap on the wrist when it's done.
+  func runOneTap() async {
+    guard let scene = oneTap else { return }
+    do {
+      if !demo {
+        _ = try await request("/api/services/\(scene.id.split(separator: ".")[0])/turn_on", body: ["entity_id": scene.id])
+      }
+      ran = (true, scene.name)
+      WKInterfaceDevice.current().play(.success)
+    } catch {
+      ran = (false, "Couldn't run \(scene.name)")
+      WKInterfaceDevice.current().play(.failure)
+    }
+    try? await Task.sleep(for: .seconds(2.5))
+    ran = nil
+  }
 
   init() {
     NotificationCenter.default.addObserver(forName: .watchCreds, object: nil, queue: .main) { [weak self] note in
@@ -186,6 +237,14 @@ struct ContentView: View {
         if let error = home.error {
           Label(error, systemImage: "house.slash").font(.footnote).foregroundStyle(.secondary)
         }
+        if let pinned = home.oneTap {
+          Button {
+            Task { await home.runOneTap() }
+          } label: {
+            Label(pinned.name, systemImage: "sparkles").font(.headline)
+          }
+          .listItemTint(.yellow)
+        }
         if !home.cameras.isEmpty {
           Section("Cameras") {
             ForEach(home.cameras) { c in
@@ -212,13 +271,28 @@ struct ContentView: View {
           }
         }
         if !home.scenes.isEmpty {
-          Section("Scenes") {
+          Section {
             ForEach(home.scenes) { s in
+              let pinned = home.oneTap?.id == s.entity_id
               Button {
                 Task { await home.call(s.domain, "turn_on", s.entity_id) }
               } label: {
-                Label(s.name, systemImage: s.symbol)
+                Label(s.name, systemImage: pinned ? "star.fill" : s.symbol)
               }
+              .swipeActions {
+                Button {
+                  home.pin(s)
+                } label: {
+                  Label(pinned ? "Unpin" : "Watch face", systemImage: pinned ? "star.slash" : "star")
+                }
+                .tint(.yellow)
+              }
+            }
+          } header: {
+            Text("Scenes")
+          } footer: {
+            if home.oneTap == nil {
+              Text("Swipe a scene left to put it on your watch face: then it's one tap.")
             }
           }
         }
@@ -226,6 +300,20 @@ struct ContentView: View {
       .navigationTitle("Home")
       .refreshable { await home.refresh() }
       .overlay { if home.loading && home.states.isEmpty { ProgressView() } }
+      .overlay {
+        if let ran = home.ran {
+          VStack(spacing: 6) {
+            Image(systemName: ran.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+              .font(.system(size: 44)).foregroundStyle(ran.ok ? .green : .orange)
+            Text(ran.text).font(.headline).multilineTextAlignment(.center)
+          }
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(.black)
+        }
+      }
+    }
+    .onOpenURL { url in
+      if url.host == "run" { Task { await home.runOneTap() } }
     }
     .task(id: phase) { if phase == .active { await home.refresh() } }
   }

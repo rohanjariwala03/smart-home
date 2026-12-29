@@ -29,7 +29,7 @@ If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/rohanj
 - **Echo announcements** for the doorbell, motion and problems, with quiet hours. Needs [Alexa Media Player](https://github.com/alandtse/alexa_media_player).
 - **Add and remove devices** without the Home Assistant app, including Matter pairing codes.
 - **iPad wall dashboard** for a tablet by the door.
-- **Home-screen and Lock Screen widgets, a Control Center toggle, Siri and Shortcuts, and an Apple Watch app.**
+- **Home-screen and Lock Screen widgets, a Control Center toggle, Siri and Shortcuts, and an Apple Watch app** with a watch-face complication that runs your pinned scene in one tap.
 - **Apple TV app** with your cameras, lights and scenes on the big screen (in [`tv/`](tv)).
 - Dark mode, large text and VoiceOver.
 
