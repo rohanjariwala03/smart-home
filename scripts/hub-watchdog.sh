@@ -16,7 +16,18 @@ notify() { osascript -e "display notification \"$1\" with title \"Home Assistant
 
 route -n get default 2>/dev/null | grep -q "gateway: $GATEWAY\$" || exit 0
 
-if [ "$($U status "$VM" 2>/dev/null)" != started ]; then
+st=$($U status "$VM" 2>&1)
+if echo "$st" | grep -q "not found"; then
+  # UTM no longer knows the VM: its files are gone. Starting it can't help; say so, at most once an hour.
+  last=$(cat "$DIR/missing" 2>/dev/null || echo 0)
+  if [ $(($(date +%s) - last)) -gt 3600 ]; then
+    log "VM $VM not found in UTM: its files may be deleted"
+    notify "Home Assistant VM is missing from UTM. Check before UTM quits."
+    date +%s > "$DIR/missing"
+  fi
+  exit 0
+fi
+if [ "$st" != started ]; then
   log "VM not running, starting it"
   open -ga UTM; sleep 10; $U start "$VM"
   exit 0
