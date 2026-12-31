@@ -1,4 +1,4 @@
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { Connection, HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 
@@ -310,15 +310,33 @@ export function ActivityCard({ entity }: { entity: HassEntity }) {
 
 type Area = { area_id: string; name: string };
 
+type RegEntry = { entity_id: string; device_id: string | null; original_name: string | null; disabled_by: string | null };
+
+/**
+ * Home Assistant shows a device's main entity under the device's name, and adds an entity name after it
+ * ("Smart Wi-Fi Light Switch Outdoor Light"). So for the device's only main entity, rename the device and clear the
+ * entity's own name; anything else gets its own name. Empty goes back to the original name.
+ */
+async function renameEntity(conn: Connection, entityId: string, value?: string) {
+  const name = value?.trim() || null;
+  const list = await conn.sendMessagePromise<RegEntry[]>({ type: 'config/entity_registry/list' });
+  const me = list.find((e) => e.entity_id === entityId);
+  const mains = me?.device_id ? list.filter((e) => e.device_id === me.device_id && e.original_name == null && !e.disabled_by) : [];
+  if (me?.device_id && me.original_name == null && mains.length === 1) {
+    await conn.sendMessagePromise({ type: 'config/device_registry/update', device_id: me.device_id, name_by_user: name });
+    return conn.sendMessagePromise({ type: 'config/entity_registry/update', entity_id: entityId, name: null });
+  }
+  return conn.sendMessagePromise({ type: 'config/entity_registry/update', entity_id: entityId, name });
+}
+
 /** Rename the device and move it to a room (HA areas). Admin token needed. */
 /** Pencil that renames the entity in Home Assistant, so every screen, widget and Siri use the new name. */
 export function RenameButton({ entity }: { entity: HassEntity }) {
   const { conn } = useHA();
   const theme = useTheme();
   const save = (value?: string) =>
-    conn
-      ?.sendMessagePromise({ type: 'config/entity_registry/update', entity_id: entity.entity_id, name: value?.trim() || null })
-      .catch((e) => Alert.alert('Couldn’t rename', e?.code === 'unauthorized' ? ADMIN_ONLY : (e?.message ?? String(e))));
+    conn &&
+    renameEntity(conn, entity.entity_id, value).catch((e) => Alert.alert('Couldn’t rename', e?.code === 'unauthorized' ? ADMIN_ONLY : (e?.message ?? String(e))));
   return (
     <Pressable
       accessibilityRole="button"
@@ -358,7 +376,7 @@ export function NameRoomCard({ entity, device }: { entity: HassEntity; device?: 
 
   const rename = () => {
     if (!conn || !draft?.trim()) return;
-    run(conn.sendMessagePromise({ type: 'config/entity_registry/update', entity_id: entity.entity_id, name: draft.trim() }));
+    run(renameEntity(conn, entity.entity_id, draft));
     setDraft(undefined);
   };
 
