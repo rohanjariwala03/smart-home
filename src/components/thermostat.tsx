@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import type { HassEntity } from 'home-assistant-js-websocket';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -8,14 +8,11 @@ import { climateLook, climateRooms, degrees, HVAC_MODE } from '@/climate';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { name, unavailable, useHA } from '@/ha';
 
-// The thermostat the way the Ecobee app shows it: a big reading on a dark card, the set point as a bubble you drag
-// up and down a rail (heat and cool bubbles in Heat/Cool), big − / + buttons for each set point, and one-tap buttons
-// for mode, fan and comfort setting.
+// The thermostat as a round dial: the set point big in the middle, a knob you drag round the ring (heat and cool knobs
+// in Heat/Cool), big − / + buttons for each set point, and one-tap buttons for mode, fan and comfort setting.
 
 const HEAT = '#FF8A3D';
 const COOL = '#409CFF';
-const RAIL = 300;
-const BUBBLE = 56;
 
 const MODE_LOOK: Record<string, { icon: SFSymbol; color: string }> = {
   off: { icon: 'power', color: '#8E8E93' },
@@ -80,33 +77,35 @@ export function Thermostat({ entity, wide }: { entity: HassEntity; wide?: boolea
 
   const controls = (
     <>
-      <View style={[styles.hero, off && styles.dim, wide && styles.tall]}>
+      <View style={[styles.hero, wide && styles.tall]}>
         {look.working && <View style={[styles.glow, { backgroundColor: accent }]} />}
-        <View style={styles.reading}>
-          <View style={styles.status}>
-            <SymbolView name={look.icon} size={18} tintColor={accent} />
-            <Text style={[styles.statusText, { color: accent }]}>{unavailable(entity) ? 'Unavailable' : look.doing}</Text>
-          </View>
-          <Text style={styles.now} numberOfLines={1} accessibilityLabel={`Inside ${degrees(look.current)}`}>
-            {degrees(look.current)}
-          </Text>
-          <Text style={styles.small}>{details.join('  ·  ')}</Text>
+        <View style={styles.status}>
+          <SymbolView name={look.icon} size={18} tintColor={accent} />
+          <Text style={[styles.statusText, { color: accent }]}>{unavailable(entity) ? 'Unavailable' : look.doing}</Text>
         </View>
-        {!off && (
-          <SetPointRail
-            values={shown}
-            keys={keys}
-            colors={colors}
-            labels={labels}
-            current={look.current}
-            min={a.min_temp}
-            max={a.max_temp}
-            step={step}
-            span={fahrenheit ? 24 : 12}
-            onMove={move}
-            onRelease={() => set(shown, 300)}
-          />
-        )}
+        <Dial
+          size={wide ? 300 : 264}
+          values={shown}
+          keys={off ? [] : keys}
+          colors={colors}
+          labels={labels}
+          current={look.current}
+          min={Math.max(a.min_temp, fahrenheit ? 50 : 10)}
+          max={Math.min(a.max_temp, fahrenheit ? 90 : 32)}
+          step={step}
+          onMove={move}
+          onRelease={() => set(shown, 300)}>
+          <Text style={styles.dialLabel} numberOfLines={1}>{off ? 'Inside' : range ? 'Heat · Cool' : labels[0]}</Text>
+          {off ? (
+            <Text style={styles.dialValue}>{degrees(look.current)}</Text>
+          ) : (
+            keys.map((k, i) => (
+              <Text key={k} style={[styles.dialValue, range && [styles.dialPair, { color: colors[i] }]]} numberOfLines={1}>{trim(shown[k])}</Text>
+            ))
+          )}
+          {!off && <Text style={styles.small} accessibilityLabel={`Inside ${degrees(look.current)}`}>Inside {degrees(look.current)}</Text>}
+        </Dial>
+        {details.length > 0 && <Text style={styles.small}>{details.join('  ·  ')}</Text>}
       </View>
 
       {!off && (
@@ -343,12 +342,10 @@ export function ThermostatCard({ entity, width, height, onPress }: { entity: Has
   const look = climateLook(entity);
   const accent = look.working ? `rgb(${look.rgb.join()})` : '#FFFFFF';
   const off = entity.state === 'off' || unavailable(entity);
-  // Each set point with what it means, so "21" and "24" read as "heat to 21, cool to 24".
-  const points: [number, string, string][] =
-    off ? []
-    : a.temperature != null ? [[a.temperature, entity.state === 'cool' ? COOL : HEAT, entity.state === 'cool' ? 'Cool to' : entity.state === 'heat' ? 'Heat to' : 'Set to']]
-    : a.target_temp_low != null ? [[a.target_temp_low, HEAT, 'Heat to'], [a.target_temp_high, COOL, 'Cool to']]
-    : [];
+  const range = a.temperature == null && a.target_temp_low != null;
+  const keys: Key[] = off ? [] : range ? ['target_temp_low', 'target_temp_high'] : a.temperature != null ? ['temperature'] : [];
+  const colors = range ? [HEAT, COOL] : [entity.state === 'cool' ? COOL : HEAT];
+  const labels = range ? ['Heat to', 'Cool to'] : [entity.state === 'cool' ? 'Cool to' : entity.state === 'heat' ? 'Heat to' : 'Set to'];
   const rooms = climateRooms(entity, entities, devices, areas).slice(1); // the thermostat's own reading is the big one
   return (
     <Pressable
@@ -366,16 +363,15 @@ export function ThermostatCard({ entity, width, height, onPress }: { entity: Has
           </View>
           <Text style={styles.cardNow} numberOfLines={1}>{degrees(look.current)}</Text>
         </View>
-        <View style={styles.points}>
-          {points.map(([v, color, label]) => (
-            <View key={color} style={styles.pointRow} accessible accessibilityLabel={`${label} ${Math.round(v * 10) / 10}`}>
-              <Text style={styles.pointLabel}>{label}</Text>
-              <View style={[styles.point, { backgroundColor: color }]}>
-                <Text style={styles.pointText}>{Math.round(v * 10) / 10}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
+        {keys.length > 0 && (
+          <View accessible accessibilityLabel={keys.map((k, i) => `${labels[i]} ${trim(a[k])}`).join(', ')}>
+            <Dial still size={124} values={a as Targets} keys={keys} colors={colors} labels={labels} current={look.current} min={Math.max(a.min_temp, a.max_temp > 40 ? 50 : 10)} max={Math.min(a.max_temp, a.max_temp > 40 ? 90 : 32)} step={1} onMove={() => {}} onRelease={() => {}}>
+              {keys.map((k, i) => (
+                <Text key={k} style={[styles.cardDialValue, range && { color: colors[i], fontSize: 19, lineHeight: 22 }]} numberOfLines={1}>{trim(a[k])}</Text>
+              ))}
+            </Dial>
+          </View>
+        )}
       </View>
       {rooms.length > 0 && (
         <View style={styles.cardRooms}>
@@ -392,11 +388,16 @@ export function ThermostatCard({ entity, width, height, onPress }: { entity: Has
   );
 }
 
-/**
- * The set points as bubbles on a vertical rail: drag a bubble (or anywhere on the rail; the nearest bubble moves).
- * The rail shows `span` degrees around the reading, fixed while you drag, so a step is a comfortable distance.
- */
-function SetPointRail({ values, keys, colors, labels, current, min, max, step, span, onMove, onRelease }: {
+// The dial: a ring of ticks over 270° (open at the bottom) from the thermostat's lowest to highest set point. Ticks
+// between the reading and the set point light up in the mode's colour (between the two set points in Heat/Cool); the
+// reading is a white dot on the ring and each set point a knob you drag round it.
+const SWEEP = 270;
+const START = 135; // degrees clockwise from 3 o'clock: bottom left
+const TICKS = 61;
+const KNOB = 30;
+
+function Dial({ size, values, keys, colors, labels, current, min, max, step, onMove, onRelease, children, still }: {
+  size: number;
   values: Targets;
   keys: Key[];
   colors: string[];
@@ -405,57 +406,102 @@ function SetPointRail({ values, keys, colors, labels, current, min, max, step, s
   min: number;
   max: number;
   step: number;
-  span: number;
   onMove: (key: Key, v: number) => void;
   onRelease: () => void;
+  children?: ReactNode;
+  /** A picture only (the Home card): nothing to drag, smaller knobs. */
+  still?: boolean;
 }) {
+  const c = size / 2;
+  const knob = still ? Math.round(size * 0.12) : KNOB;
+  const tick = still ? Math.round(size * 0.07) : TICK;
+  const ring = c - knob / 2; // knobs and the dot sit on this circle; ticks run just inside it
+  const angle = (v: number) => START + (SWEEP * (Math.min(max, Math.max(min, v)) - min)) / (max - min);
+  const at = (deg: number, r: number) => ({ x: c + r * Math.cos((deg * Math.PI) / 180), y: c + r * Math.sin((deg * Math.PI) / 180) });
+  // Where a touch is, as a temperature: the gap at the bottom snaps to the nearer end.
+  const valueAt = (x: number, y: number) => {
+    let d = ((Math.atan2(y - c, x - c) * 180) / Math.PI - START + 720) % 360;
+    if (d > SWEEP) d = d < SWEEP + (360 - SWEEP) / 2 ? SWEEP : 0;
+    return min + (d / SWEEP) * (max - min);
+  };
   const points = keys.map((k) => values[k] ?? min);
-  const middle = (Math.min(...points, current ?? Infinity) + Math.max(...points, current ?? -Infinity)) / 2;
-  const fresh = { low: Math.max(min, Math.min(max - span, Math.round(middle - span / 2))), high: 0 };
-  fresh.high = Math.min(max, fresh.low + span);
-  const [drag, setDrag] = useState<{ low: number; high: number; key: Key; from: number }>();
-  const view = drag ?? fresh;
-  const y = (v: number) => RAIL * (1 - (v - view.low) / (view.high - view.low));
+  // The lit stretch, and its colour: one set point lights from the reading to it; Heat/Cool lights between the two.
+  const [from, to] = points.length === 2 ? points : [Math.min(points[0] ?? 0, current ?? points[0] ?? 0), Math.max(points[0] ?? 0, current ?? points[0] ?? 0)];
+  const lit = (v: number) => points.length > 0 && v >= from - step / 2 && v <= to + step / 2;
+  const litColor = (v: number) => (points.length === 2 ? mix(colors[0], colors[1], (v - from) / Math.max(step, to - from)) : colors[0]);
 
-  // Takes the touch straight away (so the sheet doesn't scroll or close instead), and moves the bubble by as much as
-  // the finger moves: touching the rail alone changes nothing.
+  // The knob nearest where the finger came down, worked out again from the start point on every move, so a move that
+  // arrives before the next render still finds it.
+  const [dragging, setDragging] = useState<Key>();
+  const nearest = (x: number, y: number) => {
+    const v = valueAt(x, y);
+    return keys.reduce((best, k) => (Math.abs((values[k] ?? min) - v) < Math.abs((values[best] ?? min) - v) ? k : best));
+  };
   const pan = Gesture.Pan()
     .runOnJS(true)
     .minDistance(0)
-    .onBegin((e) => {
-      const nearest = keys.reduce((best, k) => (Math.abs(y(values[k] ?? min) - e.y) < Math.abs(y(values[best] ?? min) - e.y) ? k : best));
-      setDrag({ ...fresh, key: nearest, from: values[nearest] ?? min });
-    })
-    .onUpdate((e) => drag && onMove(drag.key, drag.from - (e.translationY / RAIL) * (drag.high - drag.low)))
-    .onEnd(() => drag && values[drag.key] !== drag.from && onRelease())
-    .onFinalize(() => setDrag(undefined));
+    .enabled(keys.length > 0)
+    .onBegin((e) => setDragging(nearest(e.x, e.y)))
+    .onUpdate((e) => onMove(dragging ?? nearest(e.x - e.translationX, e.y - e.translationY), valueAt(e.x, e.y)))
+    .onEnd((e) => (e.translationX || e.translationY) && onRelease())
+    .onFinalize(() => setDragging(undefined));
 
-  return (
-    <GestureHandlerRootView style={styles.rail}>
-      <GestureDetector gesture={pan}>
-        <View style={styles.railHit}>
-          <View style={styles.track} />
-          {current != null && current >= view.low && current <= view.high && (
-            <View style={[styles.marker, { top: y(current) - 1 }]} />
-          )}
-          {keys.map((k, i) => (
-            <View
-              key={k}
-              accessible
-              accessibilityRole="adjustable"
-              accessibilityLabel={labels[i]}
-              accessibilityValue={{ text: degrees(values[k]) }}
-              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-              onAccessibilityAction={(e) => onMove(k, (values[k] ?? min) + (e.nativeEvent.actionName === 'increment' ? step : -step))}
-              style={[styles.bubble, { backgroundColor: colors[i], top: Math.max(0, Math.min(RAIL, y(values[k] ?? min))) - BUBBLE / 2 }]}>
-              <Text style={styles.bubbleText}>{Math.round((values[k] ?? min) * 10) / 10}</Text>
-            </View>
-          ))}
+  const dot = current != null && at(angle(current), ring);
+  const face = (
+        <View style={{ width: size, height: size }} accessibilityElementsHidden={still} importantForAccessibility={still ? 'no-hide-descendants' : 'auto'}>
+          {Array.from({ length: TICKS }, (_, i) => {
+            const v = min + (i / (TICKS - 1)) * (max - min);
+            const deg = START + (i / (TICKS - 1)) * SWEEP;
+            const p = at(deg, ring - knob / 2 - (still ? 3 : 6));
+            const on = lit(v);
+            return (
+              <View
+                key={i}
+                style={[
+                  styles.dialTick,
+                  { width: tick, left: p.x - tick / 2, top: p.y - 1.5, transform: [{ rotate: `${deg}deg` }], backgroundColor: on ? litColor(v) : '#FFFFFF2E' },
+                ]}
+              />
+            );
+          })}
+          {dot && <View style={[styles.dot, { left: dot.x - 4, top: dot.y - 4 }]} />}
+          {keys.map((k, i) => {
+            const p = at(angle(values[k] ?? min), ring);
+            return (
+              <View
+                key={k}
+                accessible
+                accessibilityRole="adjustable"
+                accessibilityLabel={labels[i]}
+                accessibilityValue={{ text: degrees(values[k]) }}
+                accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+                onAccessibilityAction={(e) => onMove(k, (values[k] ?? min) + (e.nativeEvent.actionName === 'increment' ? step : -step))}
+                style={[styles.knob, { width: knob, height: knob, borderRadius: knob / 2, borderWidth: Math.max(3, knob / 6), left: p.x - knob / 2, top: p.y - knob / 2, borderColor: colors[i] }, dragging === k && styles.knobDragging]}
+              />
+            );
+          })}
+          {children && <View style={[styles.dialCenter, { paddingHorizontal: size * 0.2 }]} pointerEvents="none">{children}</View>}
         </View>
-      </GestureDetector>
+  );
+  if (still) return face;
+  return (
+    <GestureHandlerRootView style={{ width: size, height: size }}>
+      <GestureDetector gesture={pan}>{face}</GestureDetector>
     </GestureHandlerRootView>
   );
 }
+
+const TICK = 16;
+
+/** Between two "#RRGGBB" colours, `t` from 0 to 1. */
+function mix(a: string, b: string, t: number) {
+  const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  const k = Math.min(1, Math.max(0, t));
+  return `rgb(${[0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * k)).join()})`;
+}
+
+/** A set point as the dial shows it: "21.5°". */
+const trim = (v?: number) => (v == null ? '–' : `${Math.round(v * 10) / 10}°`);
 
 /** "on_low" → "On low" */
 export const words = (s: string) => s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ');
@@ -469,36 +515,32 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
   tall: { minHeight: 420 },
   hero: {
-    flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
     backgroundColor: NAVY,
     borderRadius: 28,
     borderCurve: 'continuous',
-    padding: 24,
-    minHeight: RAIL + 48,
+    padding: 20,
     overflow: 'hidden',
   },
-  dim: { opacity: 0.6 },
   glow: { position: 'absolute', width: 360, height: 360, borderRadius: 180, left: -120, top: -40, opacity: 0.22 },
   reading: { flex: 1, gap: 4 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusText: { fontSize: 17, fontWeight: '600' },
-  now: { color: '#FFFFFF', fontSize: 104, lineHeight: 116, fontWeight: '200', fontVariant: ['tabular-nums'] },
   small: { color: DIM, fontSize: 14, fontWeight: '500' },
-  rail: { width: 80, height: RAIL },
-  railHit: { flex: 1, alignItems: 'center' },
-  track: { position: 'absolute', top: 0, bottom: 0, width: 6, borderRadius: 3, backgroundColor: '#FFFFFF26' },
-  marker: { position: 'absolute', width: 28, height: 2, borderRadius: 1, backgroundColor: '#FFFFFF' },
-  bubble: {
+  dialTick: { position: 'absolute', height: 3, borderRadius: 1.5 },
+  dot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
+  knob: {
     position: 'absolute',
-    width: BUBBLE,
-    height: BUBBLE,
-    borderRadius: BUBBLE / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
+    backgroundColor: '#FFFFFF',
+    boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
   },
-  bubbleText: { color: '#FFFFFF', fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  knobDragging: { transform: [{ scale: 1.2 }] },
+  dialCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  cardDialValue: { color: '#FFFFFF', fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  dialLabel: { color: DIM, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
+  dialPair: { fontSize: 40, lineHeight: 44 },
+  dialValue: { color: '#FFFFFF', fontSize: 64, lineHeight: 72, fontWeight: '300', fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.6 },
   panel: { backgroundColor: NAVY, borderRadius: 24, borderCurve: 'continuous', padding: 16, gap: 12 },
   panelTitle: { color: DIM, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -540,11 +582,6 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardStatus: { fontSize: 15, fontWeight: '600' },
   cardNow: { color: '#FFFFFF', fontSize: 60, lineHeight: 68, fontWeight: '200', fontVariant: ['tabular-nums'] },
-  points: { gap: 8 },
-  pointRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
-  pointLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '600' },
-  point: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  pointText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   cardRooms: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cardRoom: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF14', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   cardRoomTemp: { color: '#FFFFFF', fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
