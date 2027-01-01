@@ -6,6 +6,8 @@ if (!process.env.APPLE_TEAM_ID || !bundle) throw new Error('Set APPLE_TEAM_ID an
 
 module.exports = ({ config }) => ({
   ...config,
+  // The online demo is served from a folder of the website (scripts/build-demo-site.sh).
+  experiments: { ...config.experiments, ...(process.env.EXPO_BASE_URL && { baseUrl: process.env.EXPO_BASE_URL }) },
   ios: {
     ...config.ios,
     bundleIdentifier: bundle,

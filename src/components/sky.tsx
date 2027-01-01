@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
-import { StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useWeather } from '@/components/weather';
 import { Colors } from '@/constants/theme';
 import { useHA } from '@/ha';
