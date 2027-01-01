@@ -6,3 +6,5 @@ cd "$(dirname "$0")/.."
 set -a; . ./.env.local; set +a
 rm -rf dist-demo
 CI=1 EXPO_PUBLIC_DEMO_SITE=1 EXPO_BASE_URL=/kestrel/demo npx expo export -p web --output-dir dist-demo
+# The website's anonymous visit counter (Portfolio-Rohan web/kestrel/demo-count.js); the app itself counts nothing.
+sed -i '' 's#</head>#<script src="/kestrel/demo-count.js" defer></script></head>#' dist-demo/index.html
