@@ -85,6 +85,11 @@ smart home,home automation,lights,lock,garage,thermostat,camera,doorbell,widget,
 
 ## What's New
 
+1.1.5:
+
+- A new thermostat: a round dial you drag to set the temperature, with both set points on one ring in Heat/Cool. The Home card shows a small dial too.
+- Renaming a device now replaces its name instead of adding the new name after the old one (seen with Matter switches).
+
 1.1.0:
 
 - More than one home: switch between the cottage and your parents' place in one tap.
