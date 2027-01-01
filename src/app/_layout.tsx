@@ -3,8 +3,8 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import '@/appearance'; // applies the saved light/dark choice at launch
 import { ActionSheetHost } from '@/components/action-sheet';
 import AppTabs from '@/components/app-tabs';

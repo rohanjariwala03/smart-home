@@ -1,7 +1,8 @@
 import { getConfig, type Connection, type HassEntity } from 'home-assistant-js-websocket';
 import { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Modal } from '@/components/modal';
 import { SymbolView, type SFSymbol } from '@/components/symbol';
 import { ThemedText } from '@/components/themed-text';

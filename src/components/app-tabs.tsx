@@ -1,6 +1,7 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { Platform, useColorScheme } from 'react-native';
+import { Platform } from 'react-native';
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ACCENTS, useAccent } from '@/appearance';
 import { Colors } from '@/constants/theme';
 

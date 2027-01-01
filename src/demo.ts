@@ -301,7 +301,19 @@ export function demoCall(entities: HassEntities, domain: string, service: string
     } else if (service === 'set_temperature') {
       set(id, data.hvac_mode, extra);
     } else if (service === 'set_hvac_mode') {
-      set(id, data.hvac_mode);
+      // Like Home Assistant: one set point (temperature) in Heat or Cool, a low/high pair in Heat/Cool, none when off.
+      // The pair is kept in _low/_high so switching back to Heat/Cool brings it back.
+      const at = e.attributes;
+      const low = at.target_temp_low ?? (e.state === 'heat' ? at.temperature : null) ?? at._low ?? 21;
+      const high = at.target_temp_high ?? (e.state === 'cool' ? at.temperature : null) ?? at._high ?? 24;
+      const mode = String(data.hvac_mode);
+      set(id, mode, {
+        _low: low,
+        _high: high,
+        temperature: mode === 'heat' ? low : mode === 'cool' ? high : null,
+        target_temp_low: mode === 'heat_cool' ? low : null,
+        target_temp_high: mode === 'heat_cool' ? high : null,
+      });
     } else if (service === 'media_play_pause') {
       set(id, e.state === 'playing' ? 'paused' : 'playing');
     } else if (service === 'volume_set') {
