@@ -23,9 +23,12 @@ const listeners = new Set<(v: boolean) => void>();
 // `xcrun simctl launch <device> <bundle id> -KestrelDemo YES` opens the demo house without tapping (screenshots).
 // Launch arguments land in NSUserDefaults, which Settings reads; it isn't saved, so a normal launch is unaffected.
 const fromLaunch = Platform.OS === 'ios' && !!Settings.get('KestrelDemo');
-const loaded = SecureStore.getItemAsync(KEY).then((v) => (on = fromLaunch || v === 'on'));
+// The online demo (scripts/build-demo-site.sh) is a web build that only ever shows the demo house.
+export const DEMO_SITE = process.env.EXPO_PUBLIC_DEMO_SITE === '1';
+const loaded = SecureStore.getItemAsync(KEY).then((v) => (on = DEMO_SITE || fromLaunch || v === 'on'));
 
 export function setDemo(next: boolean) {
+  if (DEMO_SITE) return;
   on = next;
   listeners.forEach((l) => l(next));
   SecureStore.setItemAsync(KEY, next ? 'on' : 'off');

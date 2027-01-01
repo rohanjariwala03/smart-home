@@ -19,7 +19,7 @@ import { store } from '../../modules/store';
 import { ThemedText } from '@/components/themed-text';
 import { WallSetting } from '@/components/wall';
 import { DEVICE, Spacing } from '@/constants/theme';
-import { DEMO_FAVOURITES, isDemo, setDemo } from '@/demo';
+import { DEMO_FAVOURITES, DEMO_SITE, isDemo, setDemo } from '@/demo';
 import { useFavourites } from '@/favourites';
 import { listGovee, useGoveeKey } from '@/govee';
 import { useHA } from '@/ha';
@@ -227,7 +227,18 @@ export default function SettingsScreen() {
       />
       <Query.Provider value={query.trim().toLowerCase()}>
       <NoMatch query={query} />
-      {demo && (
+      {DEMO_SITE ? (
+        <Card>
+          <ThemedText type="smallBold">This is Kestrel&apos;s online demo</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Everything here is made up and nothing real is changed. Get Kestrel for iPhone, iPad, Mac or Android to use
+            your own Home Assistant.
+          </ThemedText>
+          <View style={styles.chips}>
+            <Chip icon="arrow.down.circle" label="Get Kestrel" onPress={() => Linking.openURL('https://rohanjariwala.web.app/kestrel/')} />
+          </View>
+        </Card>
+      ) : demo && (
         <Card>
           <ThemedText type="smallBold">You&apos;re in the demo house</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -238,7 +249,7 @@ export default function SettingsScreen() {
           </View>
         </Card>
       )}
-      {(!creds || demo) && <Find words={WORDS.ha}>{haCard}</Find>}
+      {(!creds || demo) && !DEMO_SITE && <Find words={WORDS.ha}>{haCard}</Find>}
       <Find words={WORDS.devices}>
         <Card>
           <ThemedText type="smallBold">Devices</ThemedText>
